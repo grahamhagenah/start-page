@@ -1,0 +1,40 @@
+# Start
+
+The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
+
+The painting of the day fills the screen, as on [reddit.grahamhagenah.com](https://reddit.grahamhagenah.com),
+with a quiet column beside it:
+
+- **Clock and date**, kept to the minute.
+- **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
+  next four days. The first visit asks for a city or ZIP code, or the browser's location, and this browser
+  keeps it; click the place's name to change it. The last forecast is kept too, so a new tab shows it
+  instantly, and it's fetched again when it's over 15 minutes old.
+- **Links**, from `links.json`. They open in the same tab, and keys 1 to 9 open the first nine.
+- **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
+- **News**: the newest post from each of three sites on [my news page](https://news.grahamhagenah.com).
+
+The painting is a public-domain work from the [Art Institute of Chicago](https://api.artic.edu/docs/)'s
+essentials, hung in one of eleven historical frames photographed by
+[The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). Click it to look
+closely: zoom, drag, with a timer. It picks a different painting each day than the reddit page does.
+
+## How it's built
+
+`build.py` fetches the week's paintings, quotes and headlines and bakes them into `template.html`, so the
+page is plain static HTML. A GitHub Action rebuilds it four times a day and publishes it to GitHub Pages.
+
+    python3 build.py            # writes dist/index.html
+    python3 build.py --sample   # from sample data, without the network
+    python3 -m unittest
+
+Standard library only. `tools/cut-frames.py` cuts new frames from The Met's photos (run by hand; needs
+Pillow and NumPy).
+
+## Setting it up
+
+1. Push this folder to a new GitHub repo, and under Settings → Pages set Source to **GitHub Actions**.
+2. Add a DNS record: `CNAME start → grahamhagenah.github.io`. Then in Settings → Pages enter
+   `start.grahamhagenah.com` as the custom domain and turn on Enforce HTTPS once it's offered.
+3. In Safari → Settings → General: set Homepage to `https://start.grahamhagenah.com`, and set "New windows
+   open with" and "New tabs open with" to **Homepage**.

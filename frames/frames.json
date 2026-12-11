@@ -1,0 +1,332 @@
+[
+ {
+  "file": "met-461445.webp",
+  "slice": {
+   "top": 193,
+   "right": 190,
+   "bottom": 189,
+   "left": 197
+  },
+  "aspect": 1.288,
+  "breadth": 0.426,
+  "title": "Reverse cassetta frame",
+  "date": "ca. 1630",
+  "made": "Southern French",
+  "link": "https://www.metmuseum.org/art/collection/search/461445"
+ },
+ {
+  "file": "met-461445-turned.webp",
+  "slice": {
+   "top": 197,
+   "right": 193,
+   "bottom": 190,
+   "left": 189
+  },
+  "aspect": 0.776,
+  "breadth": 0.426,
+  "title": "Reverse cassetta frame",
+  "date": "ca. 1630",
+  "made": "Southern French",
+  "link": "https://www.metmuseum.org/art/collection/search/461445"
+ },
+ {
+  "file": "met-461285.webp",
+  "slice": {
+   "top": 264,
+   "right": 250,
+   "bottom": 203,
+   "left": 242
+  },
+  "aspect": 0.629,
+  "breadth": 0.778,
+  "title": "Hollow frame",
+  "date": "early to mid-17th century",
+  "made": "Italian, South Lombardy",
+  "link": "https://www.metmuseum.org/art/collection/search/461285"
+ },
+ {
+  "file": "met-461285-turned.webp",
+  "slice": {
+   "top": 242,
+   "right": 264,
+   "bottom": 250,
+   "left": 203
+  },
+  "aspect": 1.591,
+  "breadth": 0.778,
+  "title": "Hollow frame",
+  "date": "early to mid-17th century",
+  "made": "Italian, South Lombardy",
+  "link": "https://www.metmuseum.org/art/collection/search/461285"
+ },
+ {
+  "file": "met-461305.webp",
+  "slice": {
+   "top": 125,
+   "right": 108,
+   "bottom": 122,
+   "left": 121
+  },
+  "aspect": 0.799,
+  "breadth": 0.205,
+  "title": "Cassetta frame",
+  "date": "late 16th century",
+  "made": "Italian, Veneto",
+  "link": "https://www.metmuseum.org/art/collection/search/461305"
+ },
+ {
+  "file": "met-461305-turned.webp",
+  "slice": {
+   "top": 121,
+   "right": 125,
+   "bottom": 108,
+   "left": 122
+  },
+  "aspect": 1.251,
+  "breadth": 0.205,
+  "title": "Cassetta frame",
+  "date": "late 16th century",
+  "made": "Italian, Veneto",
+  "link": "https://www.metmuseum.org/art/collection/search/461305"
+ },
+ {
+  "file": "met-460697.webp",
+  "slice": {
+   "top": 100,
+   "right": 97,
+   "bottom": 99,
+   "left": 96
+  },
+  "aspect": 0.814,
+  "breadth": 0.164,
+  "title": "Reverse Hogarth molding",
+  "date": "1740–50",
+  "made": "British (?)",
+  "link": "https://www.metmuseum.org/art/collection/search/460697"
+ },
+ {
+  "file": "met-460697-turned.webp",
+  "slice": {
+   "top": 96,
+   "right": 100,
+   "bottom": 97,
+   "left": 99
+  },
+  "aspect": 1.228,
+  "breadth": 0.164,
+  "title": "Reverse Hogarth molding",
+  "date": "1740–50",
+  "made": "British (?)",
+  "link": "https://www.metmuseum.org/art/collection/search/460697"
+ },
+ {
+  "file": "met-461019.webp",
+  "slice": {
+   "top": 163,
+   "right": 178,
+   "bottom": 164,
+   "left": 168
+  },
+  "aspect": 0.643,
+  "breadth": 0.411,
+  "title": "Lely frame",
+  "date": "1700–1710",
+  "made": "British",
+  "link": "https://www.metmuseum.org/art/collection/search/461019"
+ },
+ {
+  "file": "met-461019-turned.webp",
+  "slice": {
+   "top": 168,
+   "right": 163,
+   "bottom": 178,
+   "left": 164
+  },
+  "aspect": 1.555,
+  "breadth": 0.411,
+  "title": "Lely frame",
+  "date": "1700–1710",
+  "made": "British",
+  "link": "https://www.metmuseum.org/art/collection/search/461019"
+ },
+ {
+  "file": "met-460710.webp",
+  "slice": {
+   "top": 107,
+   "right": 115,
+   "bottom": 102,
+   "left": 113
+  },
+  "aspect": 0.719,
+  "breadth": 0.267,
+  "title": "Reverse frame",
+  "date": "1680–1700",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/460710"
+ },
+ {
+  "file": "met-460710-turned.webp",
+  "slice": {
+   "top": 113,
+   "right": 107,
+   "bottom": 115,
+   "left": 102
+  },
+  "aspect": 1.391,
+  "breadth": 0.267,
+  "title": "Reverse frame",
+  "date": "1680–1700",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/460710"
+ },
+ {
+  "file": "met-461030.webp",
+  "slice": {
+   "top": 122,
+   "right": 115,
+   "bottom": 125,
+   "left": 122
+  },
+  "aspect": 1.389,
+  "breadth": 0.219,
+  "title": "Salvator Rosa frame",
+  "date": "late 17th century",
+  "made": "Italian, Naples",
+  "link": "https://www.metmuseum.org/art/collection/search/461030"
+ },
+ {
+  "file": "met-461030-turned.webp",
+  "slice": {
+   "top": 122,
+   "right": 122,
+   "bottom": 115,
+   "left": 125
+  },
+  "aspect": 0.72,
+  "breadth": 0.219,
+  "title": "Salvator Rosa frame",
+  "date": "late 17th century",
+  "made": "Italian, Naples",
+  "link": "https://www.metmuseum.org/art/collection/search/461030"
+ },
+ {
+  "file": "met-461189.webp",
+  "slice": {
+   "top": 210,
+   "right": 201,
+   "bottom": 202,
+   "left": 202
+  },
+  "aspect": 0.784,
+  "breadth": 0.461,
+  "title": "Cassetta frame",
+  "date": "1880–1900; made in style of early 17th century",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/461189"
+ },
+ {
+  "file": "met-461189-turned.webp",
+  "slice": {
+   "top": 202,
+   "right": 210,
+   "bottom": 201,
+   "left": 202
+  },
+  "aspect": 1.276,
+  "breadth": 0.461,
+  "title": "Cassetta frame",
+  "date": "1880–1900; made in style of early 17th century",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/461189"
+ },
+ {
+  "file": "met-461745.webp",
+  "slice": {
+   "top": 234,
+   "right": 239,
+   "bottom": 229,
+   "left": 232
+  },
+  "aspect": 0.76,
+  "breadth": 0.567,
+  "title": "Cassetta frame (pair with 1975.1.2170)",
+  "date": "1800–1900, style early 17th century",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/461745"
+ },
+ {
+  "file": "met-461745-turned.webp",
+  "slice": {
+   "top": 232,
+   "right": 234,
+   "bottom": 239,
+   "left": 229
+  },
+  "aspect": 1.316,
+  "breadth": 0.567,
+  "title": "Cassetta frame (pair with 1975.1.2170)",
+  "date": "1800–1900, style early 17th century",
+  "made": "Italian, Rome",
+  "link": "https://www.metmuseum.org/art/collection/search/461745"
+ },
+ {
+  "file": "met-461097.webp",
+  "slice": {
+   "top": 131,
+   "right": 132,
+   "bottom": 129,
+   "left": 129
+  },
+  "aspect": 0.641,
+  "breadth": 0.296,
+  "title": "Cassetta frame",
+  "date": "ca. 1590",
+  "made": "Italian, Milan",
+  "link": "https://www.metmuseum.org/art/collection/search/461097"
+ },
+ {
+  "file": "met-461097-turned.webp",
+  "slice": {
+   "top": 129,
+   "right": 131,
+   "bottom": 132,
+   "left": 129
+  },
+  "aspect": 1.559,
+  "breadth": 0.296,
+  "title": "Cassetta frame",
+  "date": "ca. 1590",
+  "made": "Italian, Milan",
+  "link": "https://www.metmuseum.org/art/collection/search/461097"
+ },
+ {
+  "file": "met-461446.webp",
+  "slice": {
+   "top": 133,
+   "right": 133,
+   "bottom": 133,
+   "left": 135
+  },
+  "aspect": 0.757,
+  "breadth": 0.259,
+  "title": "Cassetta frame",
+  "date": "1630–40",
+  "made": "Netherlandish",
+  "link": "https://www.metmuseum.org/art/collection/search/461446"
+ },
+ {
+  "file": "met-461446-turned.webp",
+  "slice": {
+   "top": 135,
+   "right": 133,
+   "bottom": 133,
+   "left": 133
+  },
+  "aspect": 1.32,
+  "breadth": 0.259,
+  "title": "Cassetta frame",
+  "date": "1630–40",
+  "made": "Netherlandish",
+  "link": "https://www.metmuseum.org/art/collection/search/461446"
+ }
+]

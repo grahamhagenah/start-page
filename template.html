@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1113">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>Start</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23c9a45c'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0e1113;
+    --card: #ffffff06;
+    --card-line: #ffffff10;
+    --text: #f2f2f2;
+    --soft: #ffffffd9;
+    --faint: #ffffff80;
+    --dim: #ffffff6b;
+    --line: #ffffff14;
+    --accent: #c9a45c;
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+  }
+
+  * { box-sizing: border-box; min-width: 0; }
+
+  html { background: var(--bg); color-scheme: dark; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  a { color: inherit; }
+
+  [hidden] { display: none !important; }
+
+  /* --- The first screen: the painting fills it, everything else is a quiet column on the right --- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 420px);
+    min-height: 100vh;
+    min-height: 100svh;
+  }
+
+  /* The wall it hangs on, lit from above as in a gallery */
+  .art {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 2.2vh, 24px);
+    padding: clamp(24px, 4vh, 48px) clamp(20px, 4vw, 64px);
+    background: radial-gradient(ellipse 70% 60% at 50% 38%, #1c1d20, var(--bg) 78%);
+  }
+
+  /* The painting in its frame, as a button that opens it full screen */
+  .art .frame {
+    display: block;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: zoom-in;
+  }
+
+  .art .frame { transition: opacity .4s; }
+  .art .frame.loading { opacity: 0; }
+
+  .art .frame:focus-visible { outline: 1px solid var(--dim); outline-offset: 6px; }
+
+  .art .frame img {
+    display: block;
+    max-width: 100%;
+    /* The screen's height, less the frame around the picture and the placard under it */
+    max-height: calc(100svh - var(--fw, 40px) * (var(--kt, 1) + var(--kb, 1)) - 150px);
+    width: auto;
+    height: auto;
+  }
+
+  /* Looking closely: the painting alone, filling the window as a lightbox. Scroll or pinch to zoom, drag to move around,
+     double-click to zoom in and out; a timer counts how long you've looked. Escape or × closes it. */
+  .viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    background: rgba(6, 6, 7, 0);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    transition: background-color .45s ease;
+  }
+
+  /* A lightbox in the window, not the browser's full screen: the backdrop darkens as the painting grows from
+     its frame to fill the screen, and the controls come in after it */
+  .viewer.open { background: rgba(6, 6, 7, .96); }
+  .viewer .viewer-bar, .viewer .viewer-close { opacity: 0; transition: opacity .35s ease .2s; }
+  .viewer.open .viewer-bar, .viewer.open .viewer-close { opacity: 1; }
+  .viewer.flying img { transition: transform .5s cubic-bezier(.2, .75, .25, 1); }
+  .viewer.closing img { transition: transform .38s cubic-bezier(.4, 0, .6, 1); }
+  .viewer.closing .viewer-bar, .viewer.closing .viewer-close { transition-delay: 0s; }
+
+  .viewer.dragging { cursor: grabbing; }
+
+  .viewer img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    will-change: transform;
+    -webkit-user-drag: none;
+  }
+
+  .viewer.easing img { transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+
+  .viewer-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px max(18px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    font-size: .75rem;
+    color: #ffffff73;
+    pointer-events: none;
+    transition: opacity .6s;
+  }
+
+  .viewer-bar > * { pointer-events: auto; }
+  .viewer.open.idle .viewer-bar, .viewer.open.idle .viewer-close { opacity: 0; }
+  .viewer.idle { cursor: none; }
+
+  .viewer-time { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  .viewer-time b { font-weight: 500; color: #ffffffb3; }
+
+  .viewer-zoom { display: flex; gap: 2px; }
+  .viewer button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 17px;
+    background: #ffffff14;
+    color: #ffffffb3;
+    font: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .viewer button:hover { background: #ffffff26; color: #fff; }
+  .viewer .viewer-fit { font-size: .72rem; }
+
+  .viewer-close {
+    position: absolute;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(14px, env(safe-area-inset-right));
+    font-size: 1.2rem !important;
+    transition: opacity .6s;
+  }
+
+  .looked { margin: 4px 0 0; font-size: .72rem; color: var(--dim); }
+  .look-closely { padding: 0; border: 0; background: none; font: inherit; color: var(--faint); cursor: zoom-in; }
+  .look-closely:hover { color: var(--text); }
+
+  @keyframes fade-in { from { opacity: 0; } }
+
+  /* The painting's frame: a photograph of a real one, from The Met's collection of historical frames (cut
+     out by tools/cut-frames.py). Drawn with border-image: the photo's corners stay as they are and its sides
+     stretch along the painting, so one frame fits any picture; the script picks a frame shaped like the
+     painting, and sets the slices and how wide each side is. */
+  .moulding {
+    --fw: clamp(24px, 3.6vw, 56px);
+    --kt: 1; --kr: 1; --kb: 1; --kl: 1;
+    position: relative;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    border-style: solid;
+    border-color: transparent;
+    border-width: calc(var(--fw) * var(--kt)) calc(var(--fw) * var(--kr)) calc(var(--fw) * var(--kb)) calc(var(--fw) * var(--kl));
+    border-image-repeat: stretch;
+    filter: drop-shadow(0 3px 4px #00000099) drop-shadow(0 22px 34px #000000b3);
+  }
+
+  /* The frame's shadow falling on the painting just inside it */
+  .moulding::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 calc(var(--fw) * .3) #000000a6, inset 0 3px 6px #00000080;
+    pointer-events: none;
+  }
+
+  .moulding img { display: block; }
+
+  /* The placard: small and to the point, as on a gallery wall */
+  .art .caption { text-align: center; font-size: .82rem; line-height: 1.45; color: var(--faint); }
+  .art h2 { display: inline; margin: 0; font-family: var(--serif); font-size: 1rem; font-weight: 500; font-style: italic; color: var(--soft); }
+  .art h2 a { text-decoration: none; }
+  .art .caption a:hover { text-decoration: underline; }
+  .art .byline { margin: 2px 0 0; }
+  .art .byline a { color: var(--dim); text-decoration: none; }
+
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-height: 100svh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: max(32px, env(safe-area-inset-top)) clamp(24px, 3vw, 48px) 32px clamp(8px, 1.5vw, 24px);
+  }
+
+  .dateline { font-size: .8rem; color: var(--dim); }
+
+  /* The column's sections (weather, links, quote, news), each set off by a hairline above it */
+  .side > section { padding-top: 18px; border-top: 1px solid #ffffff17; }
+
+  .dateline strong { color: var(--faint); font-weight: 500; }
+
+  .label {
+    margin: 0 0 10px;
+    font-size: .66rem;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* Quote */
+  .quote {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    line-height: 1.45;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+
+  .quote-author { margin-top: 8px; font-size: .78rem; color: var(--dim); }
+  .quote-author a { text-decoration: none; }
+  .quote-author a:hover { color: var(--faint); }
+
+  /* News: a few headlines and the way to the rest */
+  .news .label a { text-decoration: none; }
+  .news .label a:hover { color: var(--faint); }
+  .headlines { list-style: none; margin: 0; padding: 0; }
+  .headlines li + li { margin-top: 12px; }
+  .headlines a { display: block; text-decoration: none; line-height: 1.35; }
+  .headlines .headline { display: block; font-size: .88rem; color: var(--soft); text-wrap: pretty; }
+  .headlines a:hover .headline { color: #fff; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+  .headlines .source { display: block; margin-top: 2px; font-size: .72rem; color: var(--dim); }
+  .news-all { display: inline-block; margin-top: 14px; font-size: .78rem; color: var(--dim); text-decoration: none; }
+  .news-all:hover { color: var(--faint); }
+
+  /* --- The clock: the time, large and light, with the date under it --- */
+  .clock { margin: 0; line-height: 1; font-weight: 200; letter-spacing: -.02em; color: var(--text);
+           font-size: clamp(3rem, 5.4vw, 4.8rem); font-variant-numeric: tabular-nums; }
+  .clock small { margin-left: .18em; font-size: .26em; font-weight: 400; letter-spacing: .08em; color: var(--dim); }
+  .dateline { margin-top: 8px; }
+
+  /* --- Weather: now, then the next few days --- */
+  .wx-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .wx-head .label { margin: 0; }
+  .quiet { padding: 0; border: 0; background: none; font: inherit; font-size: .72rem; color: var(--dim); cursor: pointer; }
+  .quiet:hover { color: var(--faint); }
+  .wx-now { display: flex; align-items: center; gap: 14px; }
+  .wx-temp { font-size: 2.2rem; font-weight: 300; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
+  .wx-what { font-size: .88rem; color: var(--soft); }
+  .wx-sub { margin-top: 2px; font-size: .72rem; color: var(--dim); }
+  .wx-days { display: grid; grid-template-columns: auto 1fr auto auto; column-gap: 12px; row-gap: 4px;
+             margin-top: 14px; font-size: .76rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .wx-days .day { color: var(--dim); }
+  .wx-days .lo { color: var(--dim); text-align: right; }
+  .wx-days .hi { text-align: right; }
+  .wx-pick { position: relative; max-width: 280px; }
+  .wx-pick input {
+    width: 100%; height: 32px; padding: 0; font: inherit; font-size: 16px; color: var(--text); background: none;
+    border: 0; border-bottom: 1px solid #ffffff1a; border-radius: 0; -webkit-appearance: none; appearance: none;
+  }
+  @media (pointer: fine) { .wx-pick input { font-size: .82rem; } }
+  .wx-pick input::placeholder { color: #ffffff59; }
+  .wx-pick input:focus { outline: none; border-bottom-color: #ffffff59; }
+  .wx-actions { display: flex; gap: 14px; margin-top: 8px; }
+  .wx-note { min-height: 1.2em; margin: 6px 0 0; font-size: .72rem; color: var(--faint); }
+
+  /* --- Links: two quiet columns; 1–9 on the keyboard opens the first nine --- */
+  .links { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0; padding: 0; }
+  .links a { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; font-size: .88rem; color: var(--soft);
+             text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .links a:hover { color: #fff; }
+  .links kbd { font: inherit; font-size: .66rem; color: #ffffff40; font-variant-numeric: tabular-nums; }
+  .links a:hover kbd { color: var(--dim); }
+
+
+  footer {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 0 20px max(32px, env(safe-area-inset-bottom));
+    font-size: .7rem;
+    color: #ffffff57;
+  }
+
+  /* The credits line is hidden for now; the page still writes it, so showing it again is this one rule */
+  footer { display: none; }
+
+  footer a { text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* --- Phones and narrow windows: the painting, then the column beneath it --- */
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+    .art { padding: 20px 16px 22px; }
+    .art .frame img { max-height: 70svh; }
+    .side { padding: 8px 20px 0; gap: 22px; max-height: none; overflow: visible; }
+    footer { padding-top: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<main class="hero">
+  <section class="art" id="art" hidden></section>
+
+  <aside class="side">
+    <div>
+      <p class="clock" id="clock" aria-live="off"></p>
+      <div class="dateline" id="today"></div>
+    </div>
+
+    <section class="weather" id="weather" aria-label="Weather"></section>
+
+    <section>
+      <p class="label">Links</p>
+      <ul class="links" id="links"></ul>
+    </section>
+
+    <section class="quote-card">
+      <p class="label">Quote</p>
+      <blockquote class="quote" id="quote"></blockquote>
+      <div class="quote-author" id="quote-author"></div>
+    </section>
+
+    <section class="news">
+      <p class="label"><a href="https://news.grahamhagenah.com">News</a></p>
+      <ol class="headlines" id="headlines" hidden></ol>
+      <a class="news-all" href="https://news.grahamhagenah.com">All the news →</a>
+    </section>
+  </aside>
+</main>
+
+<footer id="credits"></footer>
+
+<script>
+{ // In a block, so nothing here leaks into the page's globals.
+  const DATA = /*DATA*/null;
+
+  // --- Small helpers ---
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    Object.assign(node, props);
+    node.append(...children.filter((c) => c !== null && c !== undefined && c !== ""));
+    return node;
+  }
+
+  function link(text, href, className) {
+    return el("a", { href, className: className || "", target: "_blank", rel: "noopener" }, text);
+  }
+
+  function dayKey(date) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  // On this computer (localhost), ?frame=met-461189 hangs a given frame, to look at a new one.
+  const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
+  function stored(key) {
+    try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+  }
+
+  function store(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+  }
+
+  // A key pressed on the page itself, not while typing somewhere or looking closely at the painting
+  function pageKey(event) {
+    return !event.metaKey && !event.ctrlKey && !event.altKey
+      && !event.target.closest?.("input, textarea, [contenteditable]") && !document.querySelector(".viewer");
+  }
+
+  // --- The clock and the date: set again at the turn of each minute, and whenever the tab comes back into
+  //     view (a background tab's timers are slowed, so it may have fallen behind) ---
+  let clockTimer;
+  function tick() {
+    clearTimeout(clockTimer);
+    const now = new Date();
+    const hours = now.getHours();
+    document.getElementById("clock").replaceChildren(
+      `${hours % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")}`, el("small", {}, hours < 12 ? "am" : "pm"));
+    document.getElementById("today").replaceChildren(
+      el("strong", {}, now.toLocaleDateString("en-US", { weekday: "long" })), ", ",
+      now.toLocaleDateString("en-US", { month: "long", day: "numeric" }));
+    clockTimer = setTimeout(tick, 60000 - now.getSeconds() * 1000 - now.getMilliseconds() + 50);
+  }
+  tick();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); refreshWeather(); } });
+
+  // --- Weather, from Open-Meteo (no key needed). The place is chosen once on this page (a city, a ZIP code or
+  //     the browser's location) and kept in this browser. The last forecast is kept too, so a new tab shows it
+  //     at once, and it's asked for again when it's over 15 minutes old. ---
+  const PLACE_KEY = "weather-place", FORECAST_KEY = "weather-forecast", FRESH_MS = 15 * 60000;
+  const WEATHER_WORDS = {
+    0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Cloudy", 45: "Fog", 48: "Freezing fog",
+    51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
+    61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain",
+    71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow", 80: "Showers", 81: "Showers", 82: "Heavy showers",
+    85: "Snow showers", 86: "Snow showers", 95: "Thunderstorms", 96: "Thunderstorms", 99: "Thunderstorms",
+  };
+  const isSnow = (code) => (code >= 71 && code <= 77) || code === 85 || code === 86;
+  const weatherBox = document.getElementById("weather");
+
+  function forecastUrl(place) {
+    return "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
+      latitude: place.lat, longitude: place.lon, timezone: "auto", forecast_days: "5",
+      temperature_unit: "fahrenheit", current: "temperature_2m,apparent_temperature,weather_code",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+    });
+  }
+
+  function weatherHead(place) {
+    const change = el("button", { type: "button", className: "quiet", title: "Change the place" }, place.name);
+    change.addEventListener("click", () => pickPlace(place));
+    return el("div", { className: "wx-head" }, el("p", { className: "label" }, "Weather"), change);
+  }
+
+  function renderWeather(place, data) {
+    const now = data.current, daily = data.daily;
+    const deg = (n) => `${Math.round(n)}°`;
+    const chance = daily.precipitation_probability_max[0];
+    const sub = [`Feels ${deg(now.apparent_temperature)}`,
+                 `H ${deg(daily.temperature_2m_max[0])} L ${deg(daily.temperature_2m_min[0])}`];
+    if (chance >= 20) sub.push(`${chance}% ${isSnow(daily.weather_code[0]) ? "snow" : "rain"}`);
+
+    const days = el("div", { className: "wx-days" });
+    for (let i = 1; i < daily.time.length; i++) {
+      const name = new Date(`${daily.time[i]}T12:00`).toLocaleDateString("en-US", { weekday: "short" });
+      const p = daily.precipitation_probability_max[i];
+      days.append(el("span", { className: "day" }, name),
+        el("span", {}, `${WEATHER_WORDS[daily.weather_code[i]] || ""}${p >= 30 ? ` · ${p}%` : ""}`),
+        el("span", { className: "hi" }, deg(daily.temperature_2m_max[i])),
+        el("span", { className: "lo" }, deg(daily.temperature_2m_min[i])));
+    }
+
+    weatherBox.replaceChildren(weatherHead(place),
+      el("div", { className: "wx-now" }, el("span", { className: "wx-temp" }, deg(now.temperature_2m)),
+        el("div", {}, el("div", { className: "wx-what" }, WEATHER_WORDS[now.weather_code] || ""),
+          el("div", { className: "wx-sub" }, sub.join(" · ")))),
+      days);
+  }
+
+  async function loadWeather(place, force) {
+    const kept = stored(FORECAST_KEY);
+    const same = kept && kept.lat === place.lat && kept.lon === place.lon;
+    if (same && kept.data?.current) renderWeather(place, kept.data);
+    if (same && !force && Date.now() - kept.at < FRESH_MS) return;
+    try {
+      const response = await fetch(forecastUrl(place));
+      if (!response.ok) throw new Error(response.status);
+      const data = await response.json();
+      store(FORECAST_KEY, { at: Date.now(), lat: place.lat, lon: place.lon, data });
+      renderWeather(place, data);
+    } catch {
+      if (!same) weatherBox.replaceChildren(weatherHead(place), el("p", { className: "wx-note" }, "The forecast didn’t load."));
+    }
+  }
+
+  function refreshWeather() {
+    const place = stored(PLACE_KEY);
+    if (place && !weatherBox.querySelector(".wx-pick")) loadWeather(place);
+  }
+
+  // Choosing the place: a city or ZIP code, looked up with Open-Meteo's geocoding, or the browser's location.
+  function pickPlace(current) {
+    const input = el("input", { type: "text", placeholder: "City or ZIP code", ariaLabel: "City or ZIP code for the weather",
+                                autocomplete: "off", spellcheck: false, enterKeyHint: "done" });
+    const form = el("form", { className: "wx-pick" }, input);
+    const note = el("p", { className: "wx-note" });
+    const here = el("button", { type: "button", className: "quiet" }, "Use my location");
+    const actions = el("div", { className: "wx-actions" }, here);
+    if (current) {
+      const cancel = el("button", { type: "button", className: "quiet" }, "Cancel");
+      cancel.addEventListener("click", () => loadWeather(current));
+      actions.append(cancel);
+    }
+
+    const choose = (place) => { store(PLACE_KEY, place); loadWeather(place, true); };
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const asked = input.value.trim();
+      if (!asked) return;
+      note.textContent = "Looking…";
+      try {
+        const query = new URLSearchParams({ name: asked, count: "1", language: "en", format: "json" });
+        if (/^\d{5}$/.test(asked)) query.set("countryCode", "US");
+        const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${query}`);
+        const found = (await response.json()).results?.[0];
+        if (!found) { note.textContent = `Couldn’t find “${asked}”.`; return; }
+        choose({ name: found.name, lat: +found.latitude.toFixed(3), lon: +found.longitude.toFixed(3) });
+      } catch {
+        note.textContent = "Couldn’t look that up just now.";
+      }
+    });
+
+    here.addEventListener("click", () => {
+      if (!navigator.geolocation) { note.textContent = "This browser can’t share its location."; return; }
+      note.textContent = "Asking for your location…";
+      navigator.geolocation.getCurrentPosition(
+        (position) => choose({ name: "Here", lat: +position.coords.latitude.toFixed(2), lon: +position.coords.longitude.toFixed(2) }),
+        () => { note.textContent = "Location wasn’t shared. Type a city instead."; },
+        { timeout: 15000, maximumAge: 3600000 });
+    });
+
+    weatherBox.replaceChildren(el("div", { className: "wx-head" }, el("p", { className: "label" }, "Weather")),
+                               form, actions, note);
+    if (current) input.focus();
+  }
+
+  const savedPlace = stored(PLACE_KEY);
+  if (savedPlace) loadWeather(savedPlace); else pickPlace(null);
+
+  // --- Links, from links.json at build time. They open in this tab, as a start page's should; 1 to 9 on the
+  //     keyboard opens the first nine. ---
+  const LINKS = (DATA && DATA.links) || [];
+  document.getElementById("links").replaceChildren(...LINKS.map((item, i) =>
+    el("li", {}, el("a", { href: item.url }, i < 9 ? el("kbd", {}, String(i + 1)) : "", item.name))));
+  if (!LINKS.length) document.getElementById("links").closest("section").hidden = true;
+
+  document.addEventListener("keydown", (event) => {
+    if (!/^[1-9]$/.test(event.key) || !pageKey(event)) return;
+    const item = LINKS[Number(event.key) - 1];
+    if (item) location.href = item.url;
+  });
+  // --- One quote a day: the build's pick for today, else the latest before it ---
+  function todaysQuote() {
+    const quotes = (DATA && DATA.quotes) || {};
+    const today = dayKey(new Date());
+    const earlier = Object.keys(quotes).filter((k) => k <= today).sort();
+    return quotes[today] || (earlier.length && quotes[earlier[earlier.length - 1]]) || ["Less, but better.", "Dieter Rams"];
+  }
+
+  const [quoteText, quoteAuthor] = todaysQuote();
+  document.getElementById("quote").textContent = `“${quoteText}”`;
+  document.getElementById("quote-author").append(
+    "— ", link(quoteAuthor, `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(quoteAuthor)}`));
+
+  // --- The news page's latest three: the ones baked in at build time at once, then the feed's newest if it
+  //     answers. On any failure the baked-in ones stay. ---
+  function renderHeadlines(posts) {
+    const list = document.getElementById("headlines");
+    if (!posts || !posts.length) return;
+    list.replaceChildren(...posts.map((post) => el("li", {}, el("a", { href: post.link },
+      el("span", { className: "headline" }, post.title),
+      post.source && el("span", { className: "source" }, post.source)))));
+    list.hidden = false;
+  }
+
+  renderHeadlines(DATA && DATA.news);
+
+  fetch("https://news.grahamhagenah.com/feed.xml")
+    .then((response) => response.ok ? response.text() : Promise.reject(response.status))
+    .then((text) => {
+      const feed = new DOMParser().parseFromString(text, "application/xml");
+      const posts = [...feed.querySelectorAll("item")].map((item) => ({
+        title: (item.querySelector("title")?.textContent || "").trim(),
+        link: (item.querySelector("link")?.textContent || "").trim(),
+        source: (item.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "creator")[0]?.textContent || "").trim(),
+      })).filter((post) => post.title && /^https?:/.test(post.link))
+        .filter((post, i, all) => all.findIndex((p) => p.source === post.source) === i).slice(0, 3);
+      renderHeadlines(posts);
+    })
+    .catch(() => {});
+
+  // --- Art of the day: its own card, every day ---
+  function todaysArt() {
+    const art = (DATA && DATA.art) || {};
+    const today = dayKey(new Date());
+    if (art[today]) return art[today];
+    const earlier = Object.keys(art).filter((k) => k <= today).sort();
+    return earlier.length ? art[earlier[earlier.length - 1]] : null;
+  }
+
+  // --- How long you've looked at each painting, kept in this browser ---
+  const LOOKED_KEY = "looked";
+
+  function lookedTimes() {
+    try { return JSON.parse(localStorage.getItem(LOOKED_KEY) || "{}"); } catch { return {}; }
+  }
+
+  function addLooked(key, ms) {
+    try {
+      const times = lookedTimes();
+      times[key] = (times[key] || 0) + ms;
+      localStorage.setItem(LOOKED_KEY, JSON.stringify(times));
+    } catch {}
+  }
+
+  function clock(ms) {
+    const seconds = Math.floor(ms / 1000);
+    const m = Math.floor(seconds / 60), s = seconds % 60;
+    return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}:${String(s).padStart(2, "0")}`
+                   : `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function lookedPhrase(ms) {
+    const seconds = Math.round(ms / 1000);
+    if (seconds < 60) return `${seconds} second${seconds === 1 ? "" : "s"}`;
+    const minutes = Math.round(seconds / 60);
+    return minutes < 60 ? `${minutes} minute${minutes === 1 ? "" : "s"}`
+                        : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  }
+
+  // --- Looking closely: the painting alone in a lightbox, to zoom and wander around. It opens with the copy already on the page,
+  //     then swaps in the larger copy when it has loaded. A timer counts while you look (not while the tab is
+  //     hidden), and the time is added to the painting's total when you close it. ---
+  function openViewer(work, onClose) {
+    const shown = el("img", { src: work.image, alt: `${work.title}, ${work.author}`, draggable: false });
+    const time = el("b", {}, "0:00");
+    const closeButton = el("button", { type: "button", className: "viewer-close", ariaLabel: "Close" }, "×");
+    const zoomOut = el("button", { type: "button", ariaLabel: "Zoom out" }, "−");
+    const fit = el("button", { type: "button", className: "viewer-fit", ariaLabel: "Fit to screen" }, "Fit");
+    const zoomIn = el("button", { type: "button", ariaLabel: "Zoom in" }, "+");
+    const note = el("span", {}, work.large ? " · loading the full size…" : "");
+    const viewer = el("div", { className: "viewer", role: "dialog", ariaLabel: work.title }, shown, closeButton,
+      el("div", { className: "viewer-bar" },
+        el("div", { className: "viewer-time" }, "Looking for ", time, note),
+        el("div", { className: "viewer-zoom" }, zoomOut, fit, zoomIn)));
+    document.body.append(viewer);
+    document.body.style.overflow = "hidden";
+
+    // The picture's natural size, the size that fits the screen, and the zoom and offset on top of that.
+    let natural = { w: 1, h: 1 }, fitted = { w: 1, h: 1, scale: 1 }, scale = 1, x = 0, y = 0;
+    const MAX_ZOOM = () => Math.max(4, (natural.w / fitted.w) * 2);
+
+    // Fitted with a margin around it, as in a lightbox
+    const MARGIN = () => (viewer.clientWidth < 600 ? 12 : 36);
+
+    function measure() {
+      const W = viewer.clientWidth, H = viewer.clientHeight, m = MARGIN();
+      const s0 = Math.min((W - 2 * m) / natural.w, (H - 2 * m) / natural.h);
+      fitted = { w: natural.w * s0, h: natural.h * s0 };
+      shown.style.width = `${fitted.w}px`;
+      shown.style.height = `${fitted.h}px`;
+    }
+
+    // Keep the picture on screen: centered when smaller than the screen, its edges no further in than the
+    // screen's when bigger.
+    function clamp() {
+      const W = viewer.clientWidth, H = viewer.clientHeight;
+      const w = fitted.w * scale, h = fitted.h * scale;
+      x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, x));
+      y = h <= H ? (H - h) / 2 : Math.min(0, Math.max(H - h, y));
+    }
+
+    function draw(ease) {
+      clamp();
+      viewer.classList.toggle("easing", !!ease);
+      shown.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    }
+
+    // Zoom to `next`, keeping the point under (px, py) on the screen where it is.
+    function zoomTo(next, px, py, ease) {
+      next = Math.min(MAX_ZOOM(), Math.max(1, next));
+      x = px - (px - x) * (next / scale);
+      y = py - (py - y) * (next / scale);
+      scale = next;
+      draw(ease);
+    }
+
+    const center = () => [viewer.clientWidth / 2, viewer.clientHeight / 2];
+
+    function reset(ease) { scale = 1; draw(ease); }
+
+    // The painting on the page, which the lightbox grows out of and shrinks back into
+    const source = document.querySelector(".art .moulding img");
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Where the picture would sit to cover the painting on the page exactly
+    function onPage() {
+      const r = source?.getBoundingClientRect();
+      if (!r || !r.width) return null;
+      return `translate(${r.left}px, ${r.top}px) scale(${r.width / fitted.w})`;
+    }
+
+    function setup() {
+      natural = { w: shown.naturalWidth || 1, h: shown.naturalHeight || 1 };
+      measure();
+      reset(false);
+      const from = !still && onPage();
+      if (from) {
+        const to = shown.style.transform;
+        shown.style.transform = from;
+        if (source) source.style.visibility = "hidden";
+        shown.getBoundingClientRect();  // the start position takes effect before the flight
+        viewer.classList.add("flying");
+        shown.style.transform = to;
+        setTimeout(() => viewer.classList.remove("flying"), 520);
+      }
+      requestAnimationFrame(() => viewer.classList.add("open"));
+    }
+
+    if (shown.complete) setup(); else shown.addEventListener("load", setup, { once: true });
+
+    if (work.large) {
+      const big = new Image();
+      big.onload = () => {
+        if (!viewer.isConnected) return;
+        // The same size on screen, only sharper: the fitted size doesn't change, so neither do zoom and offset.
+        shown.src = big.src;
+        natural = { w: big.naturalWidth, h: big.naturalHeight };
+        note.remove();
+      };
+      big.onerror = () => note.remove();
+      big.src = work.large;
+    }
+
+    const onResize = () => { const old = fitted.w; measure(); x *= fitted.w / old; y *= fitted.w / old; draw(false); };
+    window.addEventListener("resize", onResize);
+
+    // Scroll, or pinch on a trackpad (which arrives as a scroll with Ctrl held): zoom at the pointer.
+    viewer.addEventListener("wheel", (event) => {
+      event.preventDefault();
+      const r = viewer.getBoundingClientRect();
+      const speed = event.ctrlKey ? 0.01 : 0.0025;
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      zoomTo(scale * Math.exp(-delta * speed), event.clientX - r.left, event.clientY - r.top, false);
+    }, { passive: false });
+
+    // Drag with one finger or the mouse; pinch with two fingers.
+    const pointers = new Map();
+    let last = null, pinch = null;
+
+    viewer.addEventListener("pointerdown", (event) => {
+      if (event.target.closest("button")) return;
+      viewer.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      viewer.classList.add("dragging");
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), scale };
+      }
+      last = { x: event.clientX, y: event.clientY };
+    });
+
+    viewer.addEventListener("pointermove", (event) => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2 && pinch) {
+        const [a, b] = [...pointers.values()];
+        const r = viewer.getBoundingClientRect();
+        zoomTo(pinch.scale * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d,
+               (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, false);
+      } else if (pointers.size === 1 && last) {
+        x += event.clientX - last.x;
+        y += event.clientY - last.y;
+        draw(false);
+      }
+      last = { x: event.clientX, y: event.clientY };
+    });
+
+    const release = (event) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size < 2) pinch = null;
+      const rest = [...pointers.values()][0];
+      last = rest ? { ...rest } : null;
+      if (!pointers.size) viewer.classList.remove("dragging");
+    };
+    viewer.addEventListener("pointerup", release);
+    viewer.addEventListener("pointercancel", release);
+
+    // Double-click or double-tap: in close at that spot, or back out to the whole picture.
+    viewer.addEventListener("dblclick", (event) => {
+      if (event.target.closest("button")) return;
+      const r = viewer.getBoundingClientRect();
+      if (scale > 1.05) reset(true); else zoomTo(2.5, event.clientX - r.left, event.clientY - r.top, true);
+    });
+
+    zoomIn.addEventListener("click", () => zoomTo(scale * 1.6, ...center(), true));
+    zoomOut.addEventListener("click", () => zoomTo(scale / 1.6, ...center(), true));
+    fit.addEventListener("click", () => reset(true));
+
+    // The controls fade after a few still seconds, so it's only the painting.
+    let idleTimer;
+    const wake = () => {
+      viewer.classList.remove("idle");
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => viewer.classList.add("idle"), 2500);
+    };
+    viewer.addEventListener("pointermove", wake);
+    viewer.addEventListener("pointerdown", wake);
+    wake();
+
+    // The timer: time with the page visible only.
+    let looked = 0, since = document.hidden ? null : performance.now();
+    const elapsed = () => looked + (since === null ? 0 : performance.now() - since);
+    const onVisibility = () => {
+      if (document.hidden && since !== null) { looked += performance.now() - since; since = null; }
+      else if (!document.hidden && since === null) since = performance.now();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    const ticker = setInterval(() => { time.textContent = clock(elapsed()); }, 250);
+
+    const onKey = (event) => {
+      if (event.key === "Escape") close();
+      else if (event.key === "+" || event.key === "=") zoomTo(scale * 1.6, ...center(), true);
+      else if (event.key === "-") zoomTo(scale / 1.6, ...center(), true);
+      else if (event.key === "0") reset(true);
+      else return;
+      wake();
+    };
+    document.addEventListener("keydown", onKey);
+
+    let closing = false;
+    function close() {
+      if (!viewer.isConnected || closing) return;
+      closing = true;
+      clearInterval(ticker);
+      clearTimeout(idleTimer);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("resize", onResize);
+      // Back into the frame: the backdrop fades and the picture shrinks to where the painting hangs
+      const to = !still && onPage();
+      viewer.classList.remove("open", "flying", "easing");
+      if (to) { viewer.classList.add("closing"); shown.style.transform = to; }
+      setTimeout(() => {
+        viewer.remove();
+        if (source) source.style.visibility = "";
+        document.body.style.overflow = "";
+      }, to ? 400 : 260);
+      const ms = elapsed();
+      if (ms >= 1000) addLooked(work.link, ms);
+      if (onClose) onClose();
+    }
+
+    closeButton.addEventListener("click", close);
+  }
+
+  // --- The frame: one of the museum frames whose opening is shaped about like the painting (each comes
+  //     upright and turned a quarter), the same one all day ---
+  let hungIn = null;
+
+  function hang(frame, picture) {
+    const frames = (DATA && DATA.frames) || [];
+    const aspect = picture.naturalWidth / picture.naturalHeight;
+    if (!frames.length || !aspect) return;
+    const off = (f) => Math.abs(Math.log(f.aspect / aspect));
+    // On this computer, ?frame=met-461189 hangs that frame (whichever way round suits), to look at a new one
+    const asked = LOCAL && new URLSearchParams(location.search).get("frame");
+    const pool = asked ? frames.filter((f) => f.file.startsWith(`${asked}.`) || f.file.startsWith(`${asked}-`)) : frames;
+    const near = pool.filter((f) => off(f) < Math.log(1.3));
+    const choices = near.length ? near : [(pool.length ? pool : frames).reduce((a, b) => (off(a) <= off(b) ? a : b))];
+    const now = new Date();
+    const dayNumber = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+    const chosen = choices[dayNumber % choices.length];
+
+    const { top, right, bottom, left } = chosen.slice;
+    const average = (top + right + bottom + left) / 4;
+    // A broad frame drawn a little broader than a slim one, as it would hang
+    const breadth = 0.85 + Math.min(chosen.breadth, 0.6) * 0.6;
+    frame.style.setProperty("--fw", `clamp(${Math.round(24 * breadth)}px, ${(3.6 * breadth).toFixed(2)}vw, ${Math.round(56 * breadth)}px)`);
+    [["--kt", top], ["--kr", right], ["--kb", bottom], ["--kl", left]]
+      .forEach(([name, side]) => frame.style.setProperty(name, (side / average).toFixed(3)));
+    const src = `frames/${chosen.file}`;
+    frame.style.borderImageSource = `url("${src}")`;
+    frame.style.borderImageSlice = `${top} ${right} ${bottom} ${left}`;
+    hungIn = chosen;
+    showFrameCredit();
+    return new Promise((done) => { const img = new Image(); img.onload = img.onerror = done; img.src = src; });
+  }
+
+  function showFrameCredit() {
+    const credits = document.getElementById("credits");
+    if (!hungIn || !credits || credits.querySelector(".frame-credit")) return;
+    const about = [hungIn.made, hungIn.date].filter(Boolean).join(", ");
+    credits.append(el("span", { className: "frame-credit" }, " · Frame: ",
+      link(`${hungIn.title}${about ? ` (${about})` : ""}`, hungIn.link), ", the Met"));
+  }
+
+  // A plain way into full screen, under the painting: clicking the painting does the same, but nothing
+  // says so, and on a phone there's no cursor to hint at it.
+  function lookClosely(work) {
+    if (!work.image) return "";
+    const button = el("button", { type: "button", className: "look-closely" }, "Look closely");
+    button.addEventListener("click", () => openViewer(work, showLooked));
+    return button;
+  }
+
+  // Under the painting, once you've looked at it in full screen: for how long, all told.
+  function showLooked() {
+    const line = document.getElementById("looked");
+    const ms = work && lookedTimes()[work.link];
+    if (!line || !ms) return;
+    line.textContent = `You’ve looked at it for ${lookedPhrase(ms)} · `;
+    line.hidden = false;
+  }
+
+  const work = todaysArt();
+  if (work) {
+    const box = document.getElementById("art");
+    if (work.image) {
+      const picture = el("img", { src: work.image, alt: `${work.title}, ${work.author}` });
+      const frame = el("span", { className: "moulding" }, picture);
+      const painting = el("button", { type: "button", className: "frame loading", title: "Look closely" }, frame);
+      // Hidden until the picture and its frame have both loaded, so nothing flashes up half made
+      const shown = () => painting.classList.remove("loading");
+      const loaded = (img) => new Promise((done) => {
+        if (img.complete && img.naturalWidth) done(); else { img.addEventListener("load", done); img.addEventListener("error", done); }
+      });
+      loaded(picture).then(() => hang(frame, picture)).then(shown, shown);
+      painting.addEventListener("click", () => openViewer(work, showLooked));
+      box.append(painting);
+    }
+    // A placard: the title and year, then the artist and where it hangs.
+    box.append(el("div", { className: "caption" },
+      el("div", {}, el("h2", {}, link(work.title, work.link)), work.date ? `, ${work.date}` : ""),
+      el("p", { className: "byline" }, work.author, " · ", link("Art Institute of Chicago", work.link)),
+      el("p", { className: "looked" }, el("span", { id: "looked", hidden: true }), lookClosely(work))));
+    box.hidden = false;
+    showLooked();
+  }
+
+  // --- Credits ---
+  const credits = document.getElementById("credits");
+  credits.append("Quotes from ", link("ZenQuotes", "https://zenquotes.io/"));
+  if (work) credits.append(" · Art from ", link("the Art Institute of Chicago", "https://www.artic.edu/open-access"));
+  showFrameCredit();
+}
+</script>
+</body>
+</html>
