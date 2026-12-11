@@ -492,7 +492,7 @@
   }
 
   function refreshWeather() {
-    const place = stored(PLACE_KEY);
+    const place = stored(PLACE_KEY) || DEFAULT_PLACE;
     if (place && !weatherBox.querySelector(".wx-pick")) loadWeather(place);
   }
 
@@ -543,8 +543,9 @@
     if (current) input.focus();
   }
 
-  const savedPlace = stored(PLACE_KEY);
-  if (savedPlace) loadWeather(savedPlace); else pickPlace(null);
+  // Somerville, MA (02144) until a place is chosen on the page
+  const DEFAULT_PLACE = { name: "Somerville", lat: 42.388, lon: -71.1 };
+  loadWeather(stored(PLACE_KEY) || DEFAULT_PLACE);
 
   // --- Links, from links.json at build time. They open in this tab, as a start page's should; 1 to 9 on the
   //     keyboard opens the first nine. ---
