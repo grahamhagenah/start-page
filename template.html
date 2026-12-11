@@ -294,6 +294,7 @@
   .wx-days .day { color: var(--dim); }
   .wx-days .lo { color: var(--dim); text-align: right; }
   .wx-days .hi { text-align: right; }
+  .wx-light { margin: 12px 0 0; font-size: .72rem; color: var(--dim); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
   .wx-pick { position: relative; max-width: 280px; }
   .wx-pick input {
     width: 100%; height: 32px; padding: 0; font: inherit; font-size: 16px; color: var(--text); background: none;
@@ -314,6 +315,14 @@
   .trains .dest { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trains .mins { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .trains .sched { color: var(--dim); }
+
+  /* --- A scratch note: just text on the column, growing as you write, kept in this browser --- */
+  .note {
+    display: block; width: 100%; min-height: 1.5em; margin: 0; padding: 0; resize: none; overflow: hidden;
+    font: inherit; font-size: .88rem; line-height: 1.5; color: var(--soft); background: none; border: 0;
+  }
+  .note::placeholder { color: #ffffff40; }
+  .note:focus { outline: none; }
 
 
   footer {
@@ -361,6 +370,11 @@
     <section class="weather" id="weather" aria-label="Weather"></section>
 
     <section id="trains" aria-label="Next trains" hidden></section>
+
+    <section class="note-box">
+      <textarea class="note" id="note" rows="1" placeholder="Note" aria-label="Note, kept in this browser"
+                spellcheck="true"></textarea>
+    </section>
 
     <section class="quote-card">
       <blockquote class="quote" id="quote"></blockquote>
@@ -445,7 +459,7 @@
     return "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
       latitude: place.lat, longitude: place.lon, timezone: "auto", forecast_days: "5",
       temperature_unit: "fahrenheit", current: "temperature_2m,apparent_temperature,weather_code",
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration",
     });
   }
 
@@ -477,14 +491,30 @@
       el("div", { className: "wx-now" }, el("span", { className: "wx-temp" }, deg(now.temperature_2m)),
         el("div", {}, el("div", { className: "wx-what" }, WEATHER_WORDS[now.weather_code] || ""),
           el("div", { className: "wx-sub" }, weatherHead(place), ` · ${sub.join(" · ")}`))),
-      days);
+      days, daylight(daily));
+  }
+
+  // Sunrise and sunset, the day's light, and how much more (or less) there is tomorrow. Near the solstices the
+  // change is seconds, so it says so in seconds.
+  function daylight(daily) {
+    if (!daily.sunrise || !daily.daylight_duration) return "";
+    const at = (text) => {
+      const date = new Date(text), h = date.getHours(), m = date.getMinutes();
+      return `${h % 12 || 12}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`;
+    };
+    const length = Math.round(daily.daylight_duration[0] / 60);
+    const change = daily.daylight_duration[1] - daily.daylight_duration[0];
+    const size = Math.abs(change) < 60 ? `${Math.round(Math.abs(change))}s` : `${Math.round(Math.abs(change) / 60)}m`;
+    const tomorrow = Math.round(Math.abs(change)) === 0 ? "the same tomorrow" : `${change > 0 ? "+" : "−"}${size} tomorrow`;
+    return el("p", { className: "wx-light" },
+      `↑ ${at(daily.sunrise[0])}  ↓ ${at(daily.sunset[0])} · ${Math.floor(length / 60)}h ${length % 60}m, ${tomorrow}`);
   }
 
   async function loadWeather(place, force) {
     const kept = stored(FORECAST_KEY);
     const same = kept && kept.lat === place.lat && kept.lon === place.lon;
     if (same && kept.data?.current) renderWeather(place, kept.data);
-    if (same && !force && Date.now() - kept.at < FRESH_MS) return;
+    if (same && !force && Date.now() - kept.at < FRESH_MS && kept.data?.daily?.sunrise) return;
     try {
       const response = await fetch(forecastUrl(place));
       if (!response.ok) throw new Error(response.status);
@@ -647,6 +677,21 @@
   setInterval(() => { if (!document.hidden) loadTrains(); }, 60000);
   setInterval(() => { if (!document.hidden && trains) renderTrains(); }, 15000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTrains(); });
+
+  // --- The scratch note: saved in this browser as you type (it never leaves it), and the same in every tab:
+  //     a change in one shows in the others. It grows to fit what's written. ---
+  const NOTE_KEY = "note";
+  const note = document.getElementById("note");
+  const fit = () => { note.style.height = "auto"; note.style.height = `${note.scrollHeight}px`; };
+  try { note.value = localStorage.getItem(NOTE_KEY) || ""; } catch {}
+  note.addEventListener("input", () => {
+    try { localStorage.setItem(NOTE_KEY, note.value); } catch {}
+    fit();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key === NOTE_KEY && document.activeElement !== note) { note.value = event.newValue || ""; fit(); }
+  });
+  requestAnimationFrame(fit);
 
   // --- One quote a day: the build's pick for today, else the latest before it ---
   function todaysQuote() {
