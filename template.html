@@ -282,9 +282,8 @@
   .dateline { margin-top: 8px; }
 
   /* --- Weather: now, then the next few days --- */
-  .wx-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
-  .wx-head .label { margin: 0; }
   .quiet { padding: 0; border: 0; background: none; font: inherit; font-size: .72rem; color: var(--dim); cursor: pointer; }
+  .wx-sub .quiet { font-size: inherit; color: var(--faint); }
   .quiet:hover { color: var(--faint); }
   .wx-now { display: flex; align-items: center; gap: 14px; }
   .wx-temp { font-size: 2.2rem; font-weight: 300; line-height: 1; color: var(--text); font-variant-numeric: tabular-nums; }
@@ -360,18 +359,15 @@
     <section class="weather" id="weather" aria-label="Weather"></section>
 
     <section>
-      <p class="label">Links</p>
       <ul class="links" id="links"></ul>
     </section>
 
     <section class="quote-card">
-      <p class="label">Quote</p>
       <blockquote class="quote" id="quote"></blockquote>
       <div class="quote-author" id="quote-author"></div>
     </section>
 
     <section class="news">
-      <p class="label"><a href="https://news.grahamhagenah.com">News</a></p>
       <ol class="headlines" id="headlines" hidden></ol>
       <a class="news-all" href="https://news.grahamhagenah.com">All the news →</a>
     </section>
@@ -462,7 +458,7 @@
   function weatherHead(place) {
     const change = el("button", { type: "button", className: "quiet", title: "Change the place" }, place.name);
     change.addEventListener("click", () => pickPlace(place));
-    return el("div", { className: "wx-head" }, el("p", { className: "label" }, "Weather"), change);
+    return change;
   }
 
   function renderWeather(place, data) {
@@ -483,10 +479,10 @@
         el("span", { className: "lo" }, deg(daily.temperature_2m_min[i])));
     }
 
-    weatherBox.replaceChildren(weatherHead(place),
+    weatherBox.replaceChildren(
       el("div", { className: "wx-now" }, el("span", { className: "wx-temp" }, deg(now.temperature_2m)),
         el("div", {}, el("div", { className: "wx-what" }, WEATHER_WORDS[now.weather_code] || ""),
-          el("div", { className: "wx-sub" }, sub.join(" · ")))),
+          el("div", { className: "wx-sub" }, weatherHead(place), ` · ${sub.join(" · ")}`))),
       days);
   }
 
@@ -553,8 +549,7 @@
         { timeout: 15000, maximumAge: 3600000 });
     });
 
-    weatherBox.replaceChildren(el("div", { className: "wx-head" }, el("p", { className: "label" }, "Weather")),
-                               form, actions, note);
+    weatherBox.replaceChildren(form, actions, note);
     if (current) input.focus();
   }
 
