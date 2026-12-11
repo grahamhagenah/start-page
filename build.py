@@ -1,9 +1,9 @@
 """Builds the page every new tab opens to: today's painting in a museum frame, and beside it a clock, the
-weather, my links, a quote and the news.
+weather, the next trains, a quote and the news.
 
 Everything that can be fetched ahead is fetched here, at build time, for today and the next week, so the page
 itself is plain static HTML that loads instantly and keeps working on days a scheduled build doesn't run. The
-clock and the weather are the page's own, live in the browser.
+clock, the weather and the trains are the page's own, live in the browser.
 
     python3 build.py            # writes dist/index.html
     python3 build.py --sample   # the same page from built-in sample data, without the network
@@ -29,7 +29,6 @@ TZ = ZoneInfo("America/New_York")
 BUILD_SECONDS = 240  # Stop fetching more days after this, so one slow source can't stall a build.
 DAYS_AHEAD = 7  # Days built in advance, so a missed scheduled build doesn't leave the page stale.
 USER_AGENT = f"start-page/1.0 (https://{DOMAIN}; a personal start page)"
-LINKS = ROOT / "links.json"  # The links in the column, in order: edit this file to change them.
 
 FALLBACK_QUOTES = [
     ["Clarity comes from subtraction.", "Greg McKeown"],
@@ -250,30 +249,6 @@ def news():
         return []
 
 
-# --- Links ----------------------------------------------------------------------------------------------
-
-def parse_links(data):
-    """The links from links.json: each a name and an http(s) address. Anything else is left out and noted, so
-    a typo in the file drops one link rather than the page."""
-    links = []
-    for entry in data if isinstance(data, list) else []:
-        name = str(entry.get("name", "")).strip() if isinstance(entry, dict) else ""
-        url = str(entry.get("url", "")).strip() if isinstance(entry, dict) else ""
-        if name and urllib.parse.urlsplit(url).scheme in ("http", "https"):
-            links.append({"name": name, "url": url})
-        else:
-            ERRORS.append(f"links.json: skipped {entry!r}")
-    return links
-
-
-def links():
-    try:
-        return parse_links(json.loads(LINKS.read_text()))
-    except Exception as error:
-        note_error("links", error)
-        return []
-
-
 # --- Putting it together --------------------------------------------------------------------------------
 
 def script_json(data):
@@ -298,7 +273,7 @@ def frames():
 
 def write_page(data):
     OUT.mkdir(exist_ok=True)
-    data = {**data, "frames": frames(), "links": links()}
+    data = {**data, "frames": frames()}
     page = (ROOT / "template.html").read_text().replace("/*DATA*/null", script_json(data))
     (OUT / "index.html").write_text(page)
     (OUT / "CNAME").write_text(DOMAIN + "\n")

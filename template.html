@@ -226,7 +226,7 @@
 
   .dateline { font-size: .8rem; color: var(--dim); }
 
-  /* The column's sections (weather, links, quote, news), each set off by a hairline above it */
+  /* The column's sections (weather, trains, quote, news), each set off by a hairline above it */
   .side > section { padding-top: 18px; border-top: 1px solid #ffffff17; }
 
   .dateline strong { color: var(--faint); font-weight: 500; }
@@ -305,13 +305,15 @@
   .wx-actions { display: flex; gap: 14px; margin-top: 8px; }
   .wx-note { min-height: 1.2em; margin: 6px 0 0; font-size: .72rem; color: var(--faint); }
 
-  /* --- Links: two quiet columns; 1–9 on the keyboard opens the first nine --- */
-  .links { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin: 0; padding: 0; }
-  .links a { display: flex; align-items: baseline; gap: 8px; padding: 2px 0; font-size: .88rem; color: var(--soft);
-             text-decoration: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .links a:hover { color: #fff; }
-  .links kbd { font: inherit; font-size: .66rem; color: #ffffff40; font-variant-numeric: tabular-nums; }
-  .links a:hover kbd { color: var(--dim); }
+  /* --- Trains: a colored dot for the line, where it's going, and the next few in minutes; dimmer when it's
+     the timetable's time rather than a live one --- */
+  .trains { list-style: none; margin: 0; padding: 0; }
+  .trains li { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+               padding: 3px 0; font-size: .88rem; }
+  .trains .line { width: 7px; height: 7px; border-radius: 50%; }
+  .trains .dest { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trains .mins { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .trains .sched { color: var(--dim); }
 
 
   footer {
@@ -358,9 +360,7 @@
 
     <section class="weather" id="weather" aria-label="Weather"></section>
 
-    <section>
-      <ul class="links" id="links"></ul>
-    </section>
+    <section id="trains" aria-label="Next trains" hidden></section>
 
     <section class="quote-card">
       <blockquote class="quote" id="quote"></blockquote>
@@ -406,12 +406,6 @@
 
   function store(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-  }
-
-  // A key pressed on the page itself, not while typing somewhere or looking closely at the painting
-  function pageKey(event) {
-    return !event.metaKey && !event.ctrlKey && !event.altKey
-      && !event.target.closest?.("input, textarea, [contenteditable]") && !document.querySelector(".viewer");
   }
 
   // --- The clock and the date: set again at the turn of each minute, and whenever the tab comes back into
@@ -557,18 +551,98 @@
   const DEFAULT_PLACE = { name: "Somerville", lat: 42.388, lon: -71.1 };
   loadWeather(stored(PLACE_KEY) || DEFAULT_PLACE);
 
-  // --- Links, from links.json at build time. They open in this tab, as a start page's should; 1 to 9 on the
-  //     keyboard opens the first nine. ---
-  const LINKS = (DATA && DATA.links) || [];
-  document.getElementById("links").replaceChildren(...LINKS.map((item, i) =>
-    el("li", {}, el("a", { href: item.url }, i < 9 ? el("kbd", {}, String(i + 1)) : "", item.name))));
-  if (!LINKS.length) document.getElementById("links").closest("section").hidden = true;
+  // --- Trains: the Red Line from Davis and the Green Line E from Medford/Tufts, live from the MBTA's
+  //     predictions (no key needed). Medford/Tufts is where E trains start, so it has a live time only for the
+  //     next one; the rest come from the timetable and are shown dimmer. Asked for again each minute while the
+  //     page is in view, and kept a moment so a burst of new tabs shares one answer (the MBTA allows 20 requests
+  //     a minute without a key). The minutes count down between answers. ---
+  const MBTA = "https://api-v3.mbta.com";
+  const TRAINS_KEY = "trains", TRAINS_FRESH_MS = 30000, SHOWN_PER_ROW = 3;
+  const LINE_COLOR = { Red: "#da291c", "Green-E": "#00843d" };
+  const trainsBox = document.getElementById("trains");
+  let trains = null;  // { at, departures: [{ route, headsign, direction, time, live }] }
 
-  document.addEventListener("keydown", (event) => {
-    if (!/^[1-9]$/.test(event.key) || !pageKey(event)) return;
-    const item = LINKS[Number(event.key) - 1];
-    if (item) location.href = item.url;
-  });
+  async function mbta(path, params) {
+    const response = await fetch(`${MBTA}/${path}?${new URLSearchParams(params)}`);
+    if (!response.ok) throw new Error(response.status);
+    const body = await response.json();
+    const headsigns = Object.fromEntries((body.included || []).map((t) => [t.id, t.attributes.headsign]));
+    return body.data.map((item) => ({
+      route: item.relationships.route.data.id,
+      trip: item.relationships.trip.data?.id,
+      headsign: headsigns[item.relationships.trip.data?.id] || "",
+      direction: item.attributes.direction_id,
+      time: item.attributes.departure_time,
+      skipped: ["SKIPPED", "CANCELLED"].includes(item.attributes.schedule_relationship),
+    }));
+  }
+
+  async function loadTrains() {
+    const kept = stored(TRAINS_KEY);
+    if (kept && Date.now() - kept.at < TRAINS_FRESH_MS) { trains = kept; renderTrains(); return; }
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    try {
+      const [live, timetable] = await Promise.all([
+        mbta("predictions", { "filter[stop]": "place-davis,place-mdftf", "filter[route]": "Red,Green-E",
+                              include: "trip", "fields[prediction]": "departure_time,direction_id,schedule_relationship",
+                              "fields[trip]": "headsign" }),
+        mbta("schedules", { "filter[stop]": "place-mdftf", "filter[route]": "Green-E", "filter[direction_id]": "0",
+                            "filter[min_time]": `${pad(now.getHours())}:${pad(now.getMinutes())}`,
+                            sort: "departure_time", "page[limit]": "6", include: "trip",
+                            "fields[schedule]": "departure_time,direction_id", "fields[trip]": "headsign" }),
+      ]);
+      // From Medford/Tufts only the trains leaving it (direction 0); the timetable fills in after the live ones.
+      const predicted = live.filter((d) => d.time && !d.skipped && (d.route === "Red" || d.direction === 0));
+      const liveTrips = new Set(predicted.map((d) => d.trip));
+      const scheduled = timetable.filter((d) => d.time && !liveTrips.has(d.trip));
+      trains = { at: Date.now(), departures: [...predicted.map((d) => ({ ...d, live: true })),
+                                              ...scheduled.map((d) => ({ ...d, live: false }))]
+        .map(({ route, headsign, direction, time, live }) => ({ route, headsign, direction, time, live })) };
+      store(TRAINS_KEY, trains);
+    } catch {
+      trains = kept;  // the last answer, if there is one, counts down until the MBTA answers again
+    }
+    renderTrains();
+  }
+
+  // One row per destination: Red Line south (Ashmont, Braintree), Red Line north (Alewife), then the Green Line
+  function renderTrains() {
+    const now = Date.now();
+    const soon = (trains?.departures || []).filter((d) => new Date(d.time) - now > -30000);
+    if (!soon.length) { trainsBox.hidden = true; return; }
+    const rows = new Map();
+    for (const d of soon.sort((a, b) => new Date(a.time) - new Date(b.time))) {
+      const key = `${d.route}|${d.headsign}`;
+      if (!rows.has(key)) rows.set(key, { ...d, times: [] });
+      rows.get(key).times.push(d);
+    }
+    const order = (r) => [r.route === "Red" ? 0 : 1, r.direction, r.headsign];
+    const sorted = [...rows.values()].sort((a, b) => {
+      const [x, y] = [order(a), order(b)];
+      return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
+    });
+    trainsBox.replaceChildren(el("ul", { className: "trains" }, ...sorted.map((row) => {
+      const times = row.times.slice(0, SHOWN_PER_ROW).map((d, i) => {
+        const minutes = Math.max(0, Math.floor((new Date(d.time) - now) / 60000));
+        return el("span", { className: d.live ? "" : "sched", title: d.live ? "Live" : "Scheduled" },
+          `${i ? ", " : ""}${minutes ? minutes : "now"}`);
+      });
+      const last = row.times[Math.min(row.times.length, SHOWN_PER_ROW) - 1];
+      const allNow = Math.floor((new Date(last.time) - now) / 60000) <= 0;
+      const dot = el("span", { className: "line" });
+      dot.style.background = LINE_COLOR[row.route] || "var(--dim)";
+      return el("li", {}, dot, el("span", { className: "dest" }, row.headsign),
+        el("span", { className: "mins" }, ...times, allNow ? "" : " min"));
+    })));
+    trainsBox.hidden = false;
+  }
+
+  loadTrains();
+  setInterval(() => { if (!document.hidden) loadTrains(); }, 60000);
+  setInterval(() => { if (!document.hidden && trains) renderTrains(); }, 15000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTrains(); });
+
   // --- One quote a day: the build's pick for today, else the latest before it ---
   function todaysQuote() {
     const quotes = (DATA && DATA.quotes) || {};

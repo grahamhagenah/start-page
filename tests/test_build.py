@@ -67,21 +67,6 @@ class News(unittest.TestCase):
         self.assertEqual(build.parse_news(xml), [{"title": "Yes", "link": "https://a.b/c", "source": ""}])
 
 
-class Links(unittest.TestCase):
-    def test_keeps_named_web_links_in_order(self):
-        found = build.parse_links([{"name": "Mail", "url": "https://mail.google.com"},
-                                   {"name": "Bad", "url": "javascript:alert(1)"},
-                                   {"name": "", "url": "https://a.b"}, "nonsense",
-                                   {"name": "News", "url": "https://news.grahamhagenah.com"}])
-        self.assertEqual([link["name"] for link in found], ["Mail", "News"])
-
-    def test_not_a_list(self):
-        self.assertEqual(build.parse_links({"name": "x"}), [])
-
-    def test_links_file_is_valid(self):
-        self.assertTrue(build.parse_links(json.loads(build.LINKS.read_text())))
-
-
 class Images(unittest.TestCase):
     def test_failed_download_keeps_original_address(self):
         build.fetch_bytes = lambda url, timeout=30: (_ for _ in ()).throw(OSError("blocked"))

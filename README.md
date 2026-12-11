@@ -7,10 +7,12 @@ with a quiet column beside it:
 
 - **Clock and date**, kept to the minute.
 - **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
-  next four days. The first visit asks for a city or ZIP code, or the browser's location, and this browser
-  keeps it; click the place's name to change it. The last forecast is kept too, so a new tab shows it
+  next four days. It's Somerville (02144) until another place is chosen: click the place's name to type a
+  city or ZIP code, or use the browser's location, and this browser keeps it. The last forecast is kept too, so a new tab shows it
   instantly, and it's fetched again when it's over 15 minutes old.
-- **Links**, from `links.json`. They open in the same tab, and keys 1 to 9 open the first nine.
+- **Next trains**, live from the [MBTA](https://www.mbta.com/developers/v3-api): the Red Line from Davis (Alewife,
+  Ashmont and Braintree), and the Green Line E from Medford/Tufts. Medford/Tufts is where E trains start, so
+  only the next one has a live time there; the rest are from the timetable and shown dimmer.
 - **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
 - **News**: the newest post from each of three sites on [my news page](https://news.grahamhagenah.com).
 
