@@ -551,14 +551,20 @@
   const DEFAULT_PLACE = { name: "Somerville", lat: 42.388, lon: -71.1 };
   loadWeather(stored(PLACE_KEY) || DEFAULT_PLACE);
 
-  // --- Trains: the Red Line from Davis and the Green Line E from Medford/Tufts, live from the MBTA's
+  // --- Trains and buses: the Red Line from Davis, the Green Line E from Medford/Tufts, and the 87 and 88 from
+  //     Teele Square toward Davis, live from the MBTA's
   //     predictions (no key needed). Medford/Tufts is where E trains start, so it has a live time only for the
   //     next one; the rest come from the timetable and are shown dimmer. Asked for again each minute while the
   //     page is in view, and kept a moment so a burst of new tabs shares one answer (the MBTA allows 20 requests
   //     a minute without a key). The minutes count down between answers. ---
   const MBTA = "https://api-v3.mbta.com";
   const TRAINS_KEY = "trains", TRAINS_FRESH_MS = 30000, SHOWN_PER_ROW = 3;
-  const LINE_COLOR = { Red: "#da291c", "Green-E": "#00843d" };
+  const TEELE = "2577";  // Broadway @ Holland St - Teele Sq, inbound: the 87 and 88 toward Davis
+  const BUSES = ["87", "88"];
+  const rowOf = (route) => (BUSES.includes(route) ? "bus" : route);
+  const LINE_COLOR = { Red: "#da291c", "Green-E": "#00843d", bus: "#ffc72c" };
+  const LINE_NAME = { Red: "Red Line", "Green-E": "Green Line", bus: "87 / 88 to Davis" };
+  const ROW_ORDER = ["Red", "Green-E", "bus"];
   const trainsBox = document.getElementById("trains");
   let trains = null;  // { at, departures: [{ route, headsign, direction, time, live }] }
 
@@ -584,7 +590,7 @@
     const pad = (n) => String(n).padStart(2, "0");
     try {
       const [live, timetable] = await Promise.all([
-        mbta("predictions", { "filter[stop]": "place-davis,place-mdftf", "filter[route]": "Red,Green-E",
+        mbta("predictions", { "filter[stop]": `place-davis,place-mdftf,${TEELE}`, "filter[route]": "Red,Green-E,87,88",
                               include: "trip", "fields[prediction]": "departure_time,direction_id,schedule_relationship",
                               "fields[trip]": "headsign" }),
         mbta("schedules", { "filter[stop]": "place-mdftf", "filter[route]": "Green-E", "filter[direction_id]": "0",
@@ -592,8 +598,10 @@
                             sort: "departure_time", "page[limit]": "6", include: "trip",
                             "fields[schedule]": "departure_time,direction_id", "fields[trip]": "headsign" }),
       ]);
-      // From Medford/Tufts only the trains leaving it (direction 0); the timetable fills in after the live ones.
-      const predicted = live.filter((d) => d.time && !d.skipped && (d.route === "Red" || d.direction === 0));
+      // The trains southbound only (direction 0): from Davis toward Ashmont and Braintree, and from Medford/Tufts
+      // the ones leaving it; the buses inbound (direction 1), from Teele Square toward Davis. The timetable fills
+      // in after Medford/Tufts's live one.
+      const predicted = live.filter((d) => d.time && !d.skipped && d.direction === (BUSES.includes(d.route) ? 1 : 0));
       const liveTrips = new Set(predicted.map((d) => d.trip));
       const scheduled = timetable.filter((d) => d.time && !liveTrips.has(d.trip));
       trains = { at: Date.now(), departures: [...predicted.map((d) => ({ ...d, live: true })),
@@ -606,33 +614,30 @@
     renderTrains();
   }
 
-  // One row per destination: Red Line south (Ashmont, Braintree), Red Line north (Alewife), then the Green Line
+  // One row per line, in a fixed order: the Red Line toward Ashmont and Braintree, the Green Line, the buses
   function renderTrains() {
     const now = Date.now();
     const soon = (trains?.departures || []).filter((d) => new Date(d.time) - now > -30000);
     if (!soon.length) { trainsBox.hidden = true; return; }
     const rows = new Map();
     for (const d of soon.sort((a, b) => new Date(a.time) - new Date(b.time))) {
-      const key = `${d.route}|${d.headsign}`;
+      const key = rowOf(d.route);  // one row per line: Ashmont and Braintree trains together, the 87 and 88 too
       if (!rows.has(key)) rows.set(key, { ...d, times: [] });
       rows.get(key).times.push(d);
     }
-    const order = (r) => [r.route === "Red" ? 0 : 1, r.direction, r.headsign];
-    const sorted = [...rows.values()].sort((a, b) => {
-      const [x, y] = [order(a), order(b)];
-      return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]);
-    });
+    const sorted = [...rows.values()].sort((a, b) => ROW_ORDER.indexOf(rowOf(a.route)) - ROW_ORDER.indexOf(rowOf(b.route)));
     trainsBox.replaceChildren(el("ul", { className: "trains" }, ...sorted.map((row) => {
       const times = row.times.slice(0, SHOWN_PER_ROW).map((d, i) => {
         const minutes = Math.max(0, Math.floor((new Date(d.time) - now) / 60000));
-        return el("span", { className: d.live ? "" : "sched", title: d.live ? "Live" : "Scheduled" },
+        const what = BUSES.includes(d.route) ? `${d.route} bus` : d.headsign;
+        return el("span", { className: d.live ? "" : "sched", title: `${what}, ${d.live ? "live" : "scheduled"}` },
           `${i ? ", " : ""}${minutes ? minutes : "now"}`);
       });
       const last = row.times[Math.min(row.times.length, SHOWN_PER_ROW) - 1];
       const allNow = Math.floor((new Date(last.time) - now) / 60000) <= 0;
       const dot = el("span", { className: "line" });
-      dot.style.background = LINE_COLOR[row.route] || "var(--dim)";
-      return el("li", {}, dot, el("span", { className: "dest" }, row.headsign),
+      dot.style.background = LINE_COLOR[rowOf(row.route)];
+      return el("li", {}, dot, el("span", { className: "dest" }, LINE_NAME[rowOf(row.route)]),
         el("span", { className: "mins" }, ...times, allNow ? "" : " min"));
     })));
     trainsBox.hidden = false;

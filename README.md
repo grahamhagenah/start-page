@@ -10,8 +10,9 @@ with a quiet column beside it:
   next four days. It's Somerville (02144) until another place is chosen: click the place's name to type a
   city or ZIP code, or use the browser's location, and this browser keeps it. The last forecast is kept too, so a new tab shows it
   instantly, and it's fetched again when it's over 15 minutes old.
-- **Next trains**, live from the [MBTA](https://www.mbta.com/developers/v3-api): the Red Line from Davis (Alewife,
-  Ashmont and Braintree), and the Green Line E from Medford/Tufts. Medford/Tufts is where E trains start, so
+- **Next trains and buses**, live from the [MBTA](https://www.mbta.com/developers/v3-api): the Red Line from Davis
+  toward Ashmont and Braintree, the Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward
+  Davis. Medford/Tufts is where E trains start, so
   only the next one has a live time there; the rest are from the timetable and shown dimmer.
 - **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
 - **News**: the newest post from each of three sites on [my news page](https://news.grahamhagenah.com).
