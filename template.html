@@ -265,9 +265,18 @@
   .news-all { display: inline-block; margin-top: 14px; font-size: .78rem; color: var(--dim); text-decoration: none; }
   .news-all:hover { color: var(--faint); }
 
-  /* --- The clock: the time, large and light, with the date under it --- */
+  /* --- The clock: the time, light, with the seconds going round a thin circle beside it and the date under it --- */
+  .clock-row { display: flex; align-items: center; gap: 14px; }
   .clock { margin: 0; line-height: 1; font-weight: 200; letter-spacing: -.02em; color: var(--text);
-           font-size: clamp(3rem, 5.4vw, 4.8rem); font-variant-numeric: tabular-nums; }
+           font-size: clamp(2.2rem, 3.4vw, 3rem); font-variant-numeric: tabular-nums; }
+  /* A dot going once round the circle each minute, from the top. The page sets its delay so it's where the
+     seconds are. */
+  .seconds { width: 22px; height: 22px; flex: none; overflow: visible; }
+  .seconds circle { fill: none; stroke: #ffffff38; stroke-width: 1; }
+  .seconds .hand { transform-origin: 12px 12px; animation: round 60s linear infinite; }
+  .seconds .hand circle { fill: var(--soft); stroke: none; }
+  @keyframes round { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .seconds .hand { animation-timing-function: steps(60, end); } }
   .clock small { margin-left: .18em; font-size: .26em; font-weight: 400; letter-spacing: .08em; color: var(--dim); }
   .dateline { margin-top: 8px; }
 
@@ -340,7 +349,10 @@
 
   <aside class="side">
     <div>
-      <p class="clock" id="clock" aria-live="off"></p>
+      <div class="clock-row">
+        <p class="clock" id="clock" aria-live="off"></p>
+        <svg class="seconds" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><g class="hand" id="seconds-hand"><circle cx="12" cy="2" r="1.6"/></g></svg>
+      </div>
       <div class="dateline" id="today"></div>
     </div>
 
@@ -417,6 +429,8 @@
     document.getElementById("today").replaceChildren(
       el("strong", {}, now.toLocaleDateString("en-US", { weekday: "long" })), ", ",
       now.toLocaleDateString("en-US", { month: "long", day: "numeric" }));
+    // The seconds dot, set to where the seconds are (a background tab may have let it drift)
+    document.getElementById("seconds-hand").style.animationDelay = `-${now.getSeconds() + now.getMilliseconds() / 1000}s`;
     clockTimer = setTimeout(tick, 60000 - now.getSeconds() * 1000 - now.getMilliseconds() + 50);
   }
   tick();
