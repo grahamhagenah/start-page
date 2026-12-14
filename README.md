@@ -2,8 +2,10 @@
 
 The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
 
-The painting of the day fills the screen, as on [reddit.grahamhagenah.com](https://reddit.grahamhagenah.com),
-with a quiet column beside it:
+The painting of the day hangs in the middle of the screen, as on [reddit.grahamhagenah.com](https://reddit.grahamhagenah.com),
+with the day small in the four corners around it: the clock top left, the weather now top right, the trains bottom
+left and the note bottom right. The forecast, the quote and the news are below it, for a scroll. On a phone it's
+the painting, then everything in a column under it.
 
 - **Clock and date**, kept to the minute.
 - **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
