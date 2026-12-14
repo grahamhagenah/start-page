@@ -1,5 +1,5 @@
-"""Builds the page every new tab opens to: today's painting in a museum frame, with a clock, the weather,
-the next trains and a note in the corners around it, and a quote and the news below.
+"""Builds the page every new tab opens to: today's painting in a museum frame, with a clock, the weather
+and the next trains on one side of it, and a quote, the news and a note on the other.
 
 Everything that can be fetched ahead is fetched here, at build time, for today and the next week, so the page
 itself is plain static HTML that loads instantly and keeps working on days a scheduled build doesn't run. The
