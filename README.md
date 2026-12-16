@@ -12,7 +12,9 @@ the quote, the news and the note. On a phone it's the painting, then everything 
   next four days. It's Somerville (02144) until another place is chosen: click the place's name to type a
   city or ZIP code, or use the browser's location, and this browser keeps it. The last forecast is kept too, so a new tab shows it
   instantly, and it's fetched again when it's over 15 minutes old. Under it, sunrise, sunset, and how much
-  daylight there is today and tomorrow.
+  daylight there is today and tomorrow, and tonight's moon: its phase, lit as it is tonight on a picture of the
+  near side made from NASA's Lunar Reconnaissance Orbiter maps
+  ([CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific Visualization Studio).
 - **Next trains and buses**, live from the [MBTA](https://www.mbta.com/developers/v3-api): the Red Line from Davis
   toward Ashmont and Braintree, the Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward
   Davis. Medford/Tufts is where E trains start, so
@@ -36,8 +38,8 @@ page is plain static HTML. A GitHub Action rebuilds it four times a day and publ
     python3 build.py --sample   # from sample data, without the network
     python3 -m unittest
 
-Standard library only. `tools/cut-frames.py` cuts new frames from The Met's photos (run by hand; needs
-Pillow and NumPy).
+Standard library only. `tools/cut-frames.py` cuts new frames from The Met's photos, and `tools/make-moon.py`
+makes `moon/moon.png` from NASA's maps (both run by hand; they need Pillow and NumPy).
 
 ## Setting it up
 

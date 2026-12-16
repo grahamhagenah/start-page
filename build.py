@@ -277,6 +277,9 @@ def write_page(data):
     page = (ROOT / "template.html").read_text().replace("/*DATA*/null", script_json(data))
     (OUT / "index.html").write_text(page)
     (OUT / "CNAME").write_text(DOMAIN + "\n")
+    # The moon the page lights for each night's phase (made by tools/make-moon.py)
+    (OUT / "moon").mkdir(parents=True, exist_ok=True)
+    (OUT / "moon" / "moon.png").write_bytes((ROOT / "moon" / "moon.png").read_bytes())
     (OUT / "status.json").write_text(json.dumps(
         {"built": data["built"],
          "art": {k: f"{v['title']} — {v['author']}" for k, v in data.get("art", {}).items()}, "errors": ERRORS},
