@@ -201,6 +201,12 @@
 
   @keyframes fade-in { from { opacity: 0; } }
 
+  /* Arriving: each part fades in once it's ready, all made, rather than popping in and pushing the rest about.
+     The rails come in as the page opens; the weather and the painting wait, unseen, until they've loaded. */
+  .rail { animation: fade-in .5s ease-out; }
+  .hero .pending { opacity: 0; }
+  .hero .arrive { animation: fade-in .7s ease-out; }
+
   /* The painting's frame: a photograph of a real one, from The Met's collection of historical frames (cut
      out by tools/cut-frames.py). Drawn with border-image: the photo's corners stay as they are and its sides
      stretch along the painting, so one frame fits any picture; the script picks a frame shaped like the
@@ -421,7 +427,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
+    * { transition: none !important; animation: none !important; }
   }
 </style>
 </head>
@@ -444,7 +450,7 @@
   <!-- Right of it, quieter: the weather and tonight's moon, and at the foot the trains and a quote -->
   <aside class="rail right">
     <div class="rail-top">
-      <section class="weather ambient" aria-label="Weather">
+      <section class="weather ambient pending" id="weather-box" aria-label="Weather">
         <div id="weather"></div>
         <div class="forecast" id="forecast" hidden></div>
         <div id="moon"></div>
@@ -472,6 +478,13 @@
     Object.assign(node, props);
     node.append(...children.filter((c) => c !== null && c !== undefined && c !== ""));
     return node;
+  }
+
+  // Fades a part in, from nothing to however it's normally shown
+  function arrive(node) {
+    node.classList.remove("pending", "arrive");
+    void node.offsetWidth;  // so the fade starts again if it's already run
+    node.classList.add("arrive");
   }
 
   function link(text, href, className) {
@@ -615,6 +628,7 @@
       weekShown = !weekShown;
       button.setAttribute("aria-expanded", String(weekShown));
       forecastBox.hidden = !weekShown || !forecastBox.childElementCount;
+      if (!forecastBox.hidden) arrive(forecastBox);
     });
     return button;
   }
@@ -696,6 +710,16 @@
       context.putImageData(image, 0, 0);
     }).catch(() => { canvas.hidden = true; });
   }
+
+  // The weather and the moon come in together, once both are drawn, so the moon doesn't drop into place under
+  // the forecast. If the forecast is slow, they come in anyway after a few seconds.
+  const weatherSection = document.getElementById("weather-box");
+  let weatherDrawn;
+  const weatherReady = new Promise((done) => { weatherDrawn = done; });
+  Promise.race([Promise.all([weatherReady, moonSurface.catch(() => {})]), new Promise((done) => setTimeout(done, 3000))])
+    .then(() => { if (weatherSection.classList.contains("pending")) arrive(weatherSection); });
+  new MutationObserver((_, watcher) => { if (weatherBox.childElementCount) { weatherDrawn(); watcher.disconnect(); } })
+    .observe(weatherBox, { childList: true });
 
   const moonBox = document.getElementById("moon");
   const showMoon = () => moonBox.replaceChildren(moonPhase());
@@ -854,7 +878,7 @@
       const ask = el("button", { type: "button", className: "quiet trains-ask" }, "Next trains");
       ask.addEventListener("click", () => { trainsAskedAt = Date.now(); loadTrains(); });
       trainsBox.replaceChildren(ask);
-      trainsBox.hidden = false;
+      showTrains("ask");
       return;
     }
     const soon = (trains?.departures || []).filter((d) => {
@@ -863,7 +887,7 @@
     });
     if (!soon.length) {  // asked for, and none within the hour: it says so, rather than nothing showing
       trainsBox.replaceChildren(el("div", { className: "trains-none" }, "No trains in the next hour"));
-      trainsBox.hidden = !trains;
+      if (trains) showTrains("none"); else trainsBox.hidden = true;
       return;
     }
     const rows = new Map();
@@ -887,7 +911,15 @@
       return el("li", {}, dot, el("span", { className: "dest" }, LINE_NAME[rowOf(row.route)]),
         el("span", { className: "mins" }, ...times, allNow ? "" : " min"));
     })));
+    showTrains("list");
+  }
+
+  // Shown, fading in when what's there changes (the button, none due, the times), not at each countdown
+  function showTrains(kind) {
+    const was = trainsBox.hidden ? "" : trainsBox.dataset.kind;
     trainsBox.hidden = false;
+    trainsBox.dataset.kind = kind;
+    if (was !== kind) arrive(trainsBox);
   }
 
   loadTrains();
@@ -1497,7 +1529,8 @@
       const frame = el("span", { className: "moulding" }, picture);
       const painting = el("button", { type: "button", className: "frame loading", title: "Look closely" }, frame);
       // Hidden until the picture and its frame have both loaded, so nothing flashes up half made
-      const shown = () => painting.classList.remove("loading");
+      const shown = () => { painting.classList.remove("loading"); arrive(box); };
+      box.classList.add("pending");
       const loaded = (img) => new Promise((done) => {
         if (img.complete && img.naturalWidth) done(); else { img.addEventListener("load", done); img.addEventListener("error", done); }
       });
@@ -1511,6 +1544,7 @@
       el("p", { className: "byline" }, work.author, " · ", link("Art Institute of Chicago", work.link)),
       el("p", { className: "looked" }, el("span", { id: "looked", hidden: true }), lookClosely(work))));
     box.hidden = false;
+    if (!work.image) arrive(box);
     showLooked();
   }
 
