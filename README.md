@@ -5,7 +5,7 @@ The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamh
 The painting of the day hangs in the middle of the screen, as large as the window allows, as on
 [reddit.grahamhagenah.com](https://reddit.grahamhagenah.com). Everything else is on the same screen, with no
 scrolling, in a narrow rail either side of it: on the left the clock, the weather and the trains; on the right
-the quote, the news and the note. On a phone it's the painting, then everything in a column under it.
+the quote, the news and today's focus. On a phone it's the painting, then everything in a column under it.
 
 - **Clock and date**, kept to the minute.
 - **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
@@ -19,7 +19,9 @@ the quote, the news and the note. On a phone it's the painting, then everything 
   toward Ashmont and Braintree, the Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward
   Davis. Medford/Tufts is where E trains start, so
   only the next one has a live time there; the rest are from the timetable and shown dimmer.
-- **A scratch note**, saved in the browser as you type. It's never sent anywhere, and it's the same in every
+- **Today's focus**, a short list like reminders: type one and press Return to add it, tick it off when it's
+  done, click its words to change them, and × to delete it. What isn't done carries on to the next day; what
+  was ticked off is cleared the next morning. Kept in the browser, never sent anywhere, and the same in every
   open tab.
 - **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
 - **News**: the newest post from each of three sites on [my news page](https://news.grahamhagenah.com).
