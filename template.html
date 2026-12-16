@@ -284,13 +284,17 @@
                  stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
   .wx-icon .front { fill: var(--bg); }
   .wx-what .wx-icon { width: 22px; height: 22px; }
-  /* In the days, a line high and beside the day's name, even when the words under it run onto two lines */
-  .wx-days .wx-icon { width: 15px; height: 1.5em; align-items: center; align-self: start; color: var(--soft); }
+  /* In the days, a line high, beside the day's name */
+  .wx-days .wx-icon { width: 15px; height: 1.5em; align-items: center; color: var(--soft); }
   .wx-days .wx-icon svg { height: 15px; }
   .wx-sub { margin-top: 6px; font-size: .72rem; color: var(--dim); }
   .forecast { margin-top: 14px; }
   .wx-days { display: grid; grid-template-columns: auto auto 1fr auto auto; column-gap: 10px; row-gap: 3px; font-size: .76rem; color: var(--faint); font-variant-numeric: tabular-nums; }
   .wx-days .day { color: var(--dim); }
+  /* Each day on one line: when the rail is narrow the words are cut short, never the chance of rain */
+  .wx-days .what { display: flex; min-width: 0; white-space: nowrap; }
+  .wx-days .words { overflow: hidden; text-overflow: ellipsis; }
+  .wx-days .chance { flex: none; margin-left: .45em; color: var(--dim); }
   .wx-days .lo { color: var(--dim); text-align: right; }
   .wx-days .hi { text-align: right; }
   .wx-light { margin: 12px 0 0; font-size: .72rem; color: var(--dim); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
@@ -512,6 +516,10 @@
     icon.innerHTML = `<svg viewBox="0 0 24 24">${SKY[skyKind(code, day)]}</svg>`;
     return icon;
   }
+  // Shorter words for the longest, in the days' narrow column (the icon says the rest)
+  const SHORTER = { "Thunderstorms": "Storms", "Freezing rain": "Icy rain", "Freezing drizzle": "Icy drizzle",
+                    "Freezing fog": "Icy fog", "Heavy drizzle": "Drizzle", "Light drizzle": "Drizzle" };
+  const dayWords = (code) => { const words = WEATHER_WORDS[code] || ""; return SHORTER[words] || words; };
   const isSnow = (code) => (code >= 71 && code <= 77) || code === 85 || code === 86;
   const weatherBox = document.getElementById("weather");  // now, at the top of the left rail
   const forecastBox = document.getElementById("forecast");  // the next few days and the daylight, under it
@@ -543,7 +551,8 @@
       const name = new Date(`${daily.time[i]}T12:00`).toLocaleDateString("en-US", { weekday: "short" });
       const p = daily.precipitation_probability_max[i];
       days.append(el("span", { className: "day" }, name), weatherIcon(daily.weather_code[i]),
-        el("span", {}, `${WEATHER_WORDS[daily.weather_code[i]] || ""}${p >= 30 ? ` · ${p}%` : ""}`),
+        el("span", { className: "what" }, el("span", { className: "words" }, dayWords(daily.weather_code[i])),
+          p >= 30 ? el("span", { className: "chance" }, `${p}%`) : null),
         el("span", { className: "hi" }, deg(daily.temperature_2m_max[i])),
         el("span", { className: "lo" }, deg(daily.temperature_2m_min[i])));
     }
