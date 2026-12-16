@@ -1,5 +1,5 @@
-"""Builds the page every new tab opens to: today's painting in a museum frame, with a clock, the weather
-and the next trains on one side of it, and a quote, the news and a note on the other.
+"""Builds the page every new tab opens to: today's painting in a museum frame, with the clock and today's focus
+on one side of it, and the weather, the next trains and a quote on the other.
 
 Everything that can be fetched ahead is fetched here, at build time, for today and the next week, so the page
 itself is plain static HTML that loads instantly and keeps working on days a scheduled build doesn't run. The
@@ -218,37 +218,6 @@ def painting(seed):
     return _paintings[(seed * PAINTING_STEP) % len(_paintings)] if _paintings else None
 
 
-# --- The news page's latest posts ---------------------------------------------------------------------
-
-NEWS_FEED = "https://news.grahamhagenah.com/feed.xml"
-NEWS_COUNT = 3
-
-
-def parse_news(xml_text, count=NEWS_COUNT):
-    """The newest post from each of `count` different sites in the news page's RSS feed (newest first):
-    title, link and the site's name, so one busy site doesn't fill the list."""
-    import xml.etree.ElementTree as ET
-    creator = "{http://purl.org/dc/elements/1.1/}creator"
-    posts = []
-    for item in ET.fromstring(xml_text).iter("item"):
-        title, link = (item.findtext("title") or "").strip(), (item.findtext("link") or "").strip()
-        source = (item.findtext(creator) or "").strip()
-        if title and link.startswith("http") and source not in {post["source"] for post in posts}:
-            posts.append({"title": title, "link": link, "source": source})
-        if len(posts) == count:
-            break
-    return posts
-
-
-def news():
-    """Baked in so the card has headlines at once; the page fetches the feed again on each visit for newer ones."""
-    try:
-        return parse_news(fetch(NEWS_FEED))
-    except Exception as error:
-        note_error("news", error)
-        return []
-
-
 # --- Putting it together --------------------------------------------------------------------------------
 
 def script_json(data):
@@ -306,7 +275,7 @@ def build():
     OUT.mkdir(exist_ok=True)
     localize_images(list(art.values()))
     dates = [(today + timedelta(days=offset)).isoformat() for offset in range(-1, DAYS_AHEAD)]
-    write_page({"quotes": quotes_by_day(dates, quotes()), "art": art, "news": news(),
+    write_page({"quotes": quotes_by_day(dates, quotes()), "art": art,
                 "built": datetime.now(TZ).isoformat(timespec="minutes")})
 
 
@@ -319,14 +288,9 @@ def build_sample():
     work = {"kind": "painting", "title": "A Sunday on La Grande Jatte — 1884", "author": "Georges Seurat",
             "date": "1884–86", "type": "Painting", "image": f"img/{image.name}" if image else "",
             "link": "https://www.artic.edu/artworks/27992", "source": "the Art Institute of Chicago"}
-    sample_news = [{"title": "A sample headline from the news page", "link": "https://news.grahamhagenah.com",
-                    "source": "NYTimes"},
-                   {"title": "Another post, long enough that its title runs onto a second line in the card",
-                    "link": "https://news.grahamhagenah.com", "source": "The Verge"},
-                   {"title": "A third", "link": "https://news.grahamhagenah.com", "source": "LessWrong"}]
     sample_quotes = {d.isoformat(): FALLBACK_QUOTES[d.toordinal() % len(FALLBACK_QUOTES)] for d in dates}
     write_page({"quotes": sample_quotes, "art": {d.isoformat(): work for d in dates},
-                "news": sample_news, "built": "sample"})
+                "built": "sample"})
 
 
 if __name__ == "__main__":

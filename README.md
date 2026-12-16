@@ -3,28 +3,31 @@
 The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
 
 The painting of the day hangs in the middle of the screen, as large as the window allows, as on
-[reddit.grahamhagenah.com](https://reddit.grahamhagenah.com). Everything else is on the same screen, with no
-scrolling, in a narrow rail either side of it: on the left the clock, the weather and the trains; on the right
-today's focus, the quote and the news. On a phone it's the painting, then everything in a column under it.
+[reddit.grahamhagenah.com](https://reddit.grahamhagenah.com). It's meant to be a quiet place to start from,
+nothing to scroll: on the left, the clock and today's focus; on the right, a little quieter, the weather, the
+moon, the trains and a quote. On a phone it's the painting, then everything in a column under it.
 
 - **Clock and date**, kept to the minute.
-- **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
-  next four days. It's Somerville (02144) until another place is chosen: click the place's name to type a
-  city or ZIP code, or use the browser's location, and this browser keeps it. The last forecast is kept too, so a new tab shows it
-  instantly, and it's fetched again when it's over 15 minutes old. Under it, sunrise, sunset, and how much
-  daylight there is today and tomorrow, and tonight's moon: its phase, lit as it is tonight on a picture of the
-  near side made from NASA's Lunar Reconnaissance Orbiter maps
-  ([CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific Visualization Studio).
-- **Next trains and buses**, live from the [MBTA](https://www.mbta.com/developers/v3-api): the Red Line from Davis
-  toward Ashmont and Braintree, the Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward
-  Davis. Medford/Tufts is where E trains start, so
-  only the next one has a live time there; the rest are from the timetable and shown dimmer.
 - **Today's focus**, a short list like reminders: type one and press Return to add it, tick it off when it's
-  done, click its words to change them, and × to delete it. What isn't done carries on to the next day; what
-  was ticked off is cleared the next morning. Kept in the browser, never sent anywhere, and the same in every
-  open tab.
+  done, click its words to change them, and × to delete it. ▷ starts 25 minutes on one alone: it and the
+  minutes left take the list's place, the rest of the page steps back, and the tab's title counts down. Past
+  five open ones it suggests keeping it to a few; with all of them ticked off it says so and leaves you be.
+  What isn't done carries on to the next day; what was ticked off is cleared the next morning. Kept in the
+  browser, never sent anywhere, and the same in every open tab.
+- **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, and today's high, low and chance
+  of rain, with the rest of the week and the daylight under "This week". It's Somerville (02144) until another
+  place is chosen: click the place's name to type a city or ZIP code, or use the browser's location, and this
+  browser keeps it. The last forecast is kept too, so a new tab shows it instantly, and it's fetched again when
+  it's over 15 minutes old.
+- **Tonight's moon**: its phase, lit as it is tonight on a picture of the near side made from NASA's Lunar
+  Reconnaissance Orbiter maps ([CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific
+  Visualization Studio).
+- **Next trains and buses**, live from the [MBTA](https://www.mbta.com/developers/v3-api), around the commute
+  (7–10am and 4–7pm) and a click away otherwise: the Red Line from Davis toward Ashmont and Braintree, the
+  Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward Davis, for the next hour.
+  Medford/Tufts is where E trains start, so only the next one has a live time there; the rest are from the
+  timetable and shown dimmer.
 - **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
-- **News**: the newest post from each of three sites on [my news page](https://news.grahamhagenah.com).
 
 The painting is a public-domain work from the [Art Institute of Chicago](https://api.artic.edu/docs/)'s
 essentials, hung in one of eleven historical frames photographed by
@@ -33,7 +36,7 @@ closely: zoom, drag, with a timer. It picks a different painting each day than t
 
 ## How it's built
 
-`build.py` fetches the week's paintings, quotes and headlines and bakes them into `template.html`, so the
+`build.py` fetches the week's paintings and quotes and bakes them into `template.html`, so the
 page is plain static HTML. A GitHub Action rebuilds it four times a day and publishes it to GitHub Pages.
 
     python3 build.py            # writes dist/index.html

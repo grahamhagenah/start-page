@@ -47,26 +47,6 @@ class Painting(unittest.TestCase):
         self.assertIsNone(build.parse_painting({"id": 1, "title": "x", "image_id": None}))
 
 
-class News(unittest.TestCase):
-    def test_first_three_posts_with_their_site(self):
-        posts = build.parse_news(fixture("news.xml"))
-        self.assertEqual(len(posts), 3)
-        self.assertEqual(posts[0]["title"], "[Vitalik Buterin x-post] Contra Scott on SURA")
-        self.assertTrue(posts[0]["link"].startswith("https://www.lesswrong.com/"))
-        self.assertEqual(posts[0]["source"], "LessWrong")
-
-    def test_one_post_per_site(self):
-        xml = ("<rss xmlns:dc='http://purl.org/dc/elements/1.1/'><channel>"
-               + "".join(f"<item><title>{t}</title><link>https://a.b/{t}</link><dc:creator>{s}</dc:creator></item>"
-                         for t, s in [("1", "A"), ("2", "A"), ("3", "B"), ("4", "A"), ("5", "C"), ("6", "D")])
-               + "</channel></rss>")
-        self.assertEqual([(p["title"], p["source"]) for p in build.parse_news(xml)], [("1", "A"), ("3", "B"), ("5", "C")])
-
-    def test_skips_items_without_a_link(self):
-        xml = "<rss><channel><item><title>No link</title></item><item><title>Yes</title><link>https://a.b/c</link></item></channel></rss>"
-        self.assertEqual(build.parse_news(xml), [{"title": "Yes", "link": "https://a.b/c", "source": ""}])
-
-
 class Images(unittest.TestCase):
     def test_failed_download_keeps_original_address(self):
         build.fetch_bytes = lambda url, timeout=30: (_ for _ in ()).throw(OSError("blocked"))

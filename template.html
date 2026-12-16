@@ -45,8 +45,9 @@
   .hero {
     --edge: clamp(22px, 2.6vw, 40px);  /* the space round the window's edges */
     --rail: clamp(206px, 15vw, 260px);
+    --focus-rail: clamp(232px, 17.5vw, 300px);  /* the left, a little wider: today's focus is what the page is for */
     display: grid;
-    grid-template-columns: var(--rail) minmax(0, 1fr) var(--rail);
+    grid-template-columns: var(--focus-rail) minmax(0, 1fr) var(--rail);
     grid-template-rows: minmax(0, 1fr);
     column-gap: clamp(14px, 1.6vw, 28px);
     height: 100vh;
@@ -58,6 +59,10 @@
   /* Each rail: its main things from the top, and one at the foot */
   .rail { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 0; overflow: hidden; }
   .rail-top, .rail-foot { display: flex; flex-direction: column; gap: 26px; min-height: 0; }
+  .rail-top { overflow: hidden; }
+  /* What's around you, rather than what you're doing: a little quieter, and clear when you look at it */
+  .ambient { opacity: .72; transition: opacity .3s; }
+  .ambient:hover, .ambient:focus-within { opacity: 1; }
   .rail-foot { flex: none; }
   .hero > .art { grid-column: 2; grid-row: 1; }
   .rail.left { grid-column: 1; grid-row: 1; }
@@ -246,28 +251,12 @@
   .quote-author a { text-decoration: none; }
   .quote-author a:hover { color: var(--faint); }
 
-  /* News: a few headlines and the way to the rest */
-  .news .label a { text-decoration: none; }
-  .news .label a:hover { color: var(--faint); }
-  .headlines { list-style: none; margin: 0; padding: 0; }
-  .headlines li + li { margin-top: 12px; }
-  .headlines a { display: block; text-decoration: none; line-height: 1.35; }
-  .headlines .headline { display: block; font-size: .88rem; color: var(--soft); text-wrap: pretty; }
-  .headlines a:hover .headline { color: #fff; text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
-  .headlines .source { display: block; margin-top: 2px; font-size: .72rem; color: var(--dim); }
-  .news-all { display: inline-block; margin-top: 14px; font-size: .78rem; color: var(--dim); text-decoration: none; }
-  .news-all:hover { color: var(--faint); }
 
-  /* --- The clock: the time, light, with the seconds going round a thin circle beside it and the date under it --- */
+  /* --- The clock: the time, light, and the date under it --- */
   .clock-row { display: flex; align-items: center; gap: 12px; }
   .clock { margin: 0; line-height: 1; font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
            font-weight: 500; letter-spacing: -.01em; color: var(--text);
            font-size: clamp(1.7rem, 2.4vw, 2.2rem); font-variant-numeric: tabular-nums; }
-  /* A dot going once round the circle each minute, from the top. The page turns it, every frame, to where the
-     clock's seconds are. */
-  .seconds { width: 18px; height: 18px; flex: none; overflow: visible; }
-  .seconds circle { fill: none; stroke: #ffffff38; stroke-width: 1; }
-  .seconds .hand circle { fill: var(--soft); stroke: none; }
   .clock small { margin-left: .18em; font-size: .26em; font-weight: 400; letter-spacing: .08em; color: var(--dim); }
   .dateline { margin-top: 6px; }
 
@@ -289,7 +278,13 @@
   .wx-days .wx-icon { width: 15px; height: 1.5em; align-items: center; color: var(--soft); }
   .wx-days .wx-icon svg { height: 15px; }
   .wx-sub { margin-top: 6px; font-size: .72rem; color: var(--dim); }
-  .forecast { margin-top: 14px; }
+  .forecast { margin-top: 12px; }
+  .wx-more { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; }
+  .wx-more::after { content: ""; width: 5px; height: 5px; margin-top: -2px; border: solid currentColor; border-width: 0 1px 1px 0;
+                    transform: rotate(45deg); transition: transform .2s; }
+  .wx-more[aria-expanded="true"]::after { margin-top: 2px; transform: rotate(-135deg); }
+  .trains-ask, .trains-none { font-size: .78rem; }
+  .trains-none { color: var(--dim); }
   .wx-days { display: grid; grid-template-columns: auto auto 1fr auto auto; column-gap: 10px; row-gap: 3px; font-size: .76rem; color: var(--faint); font-variant-numeric: tabular-nums; }
   .wx-days .day { color: var(--dim); }
   /* Each day on one line: when the rail is narrow the words are cut short, never the chance of rain */
@@ -331,12 +326,12 @@
   .focus-head { display: flex; justify-content: space-between; align-items: center; height: 1.1rem; margin-bottom: 8px; }
   .focus-label { font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
   .focus-count { font-size: .68rem; color: var(--dim); font-variant-numeric: tabular-nums; }
-  /* At the top of its rail, the list grows down toward the quote and the news, and scrolls once it meets them */
+  /* Under the clock, the list grows down the rail, and scrolls once it reaches the foot */
   .focus-box { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
   .focus-box > :not(.focus-list) { flex: none; }
   .focus-list { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; }
   .focus-list::-webkit-scrollbar { display: none; }
-  .focus-item, .focus-add { display: grid; grid-template-columns: 18px minmax(0, 1fr) 14px; gap: 10px; align-items: start;
+  .focus-item, .focus-add { display: grid; grid-template-columns: 18px minmax(0, 1fr) 14px 14px; gap: 10px; align-items: start;
                             padding: 4px 0; }
   .focus-tick {
     width: 18px; height: 18px; margin-top: 1.5px; padding: 0; border: 1.5px solid #ffffff59; border-radius: 50%;
@@ -353,8 +348,37 @@
   .focus-field:focus { outline: none; }
   .focus-field::placeholder { color: #ffffff47; }
   .focus-delete { padding: 2px 0 0; font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .15s; }
-  .focus-item:hover .focus-delete, .focus-item:focus-within .focus-delete { opacity: 1; }
-  @media (hover: none) { .focus-delete { opacity: 1; } }
+  .focus-start { width: 14px; height: 14px; margin-top: 4px; padding: 0; opacity: 0; transition: opacity .15s; }
+  .focus-start svg { width: 100%; height: 100%; display: block; }
+  .focus-item:hover :is(.focus-delete, .focus-start), .focus-item:focus-within :is(.focus-delete, .focus-start) { opacity: 1; }
+  .focus-item.done .focus-start { visibility: hidden; }
+  @media (hover: none) { .focus-delete, .focus-start { opacity: 1; } }
+
+  /* Every one ticked off: the list gives way to a quiet word (the line to add one stays) */
+  .focus-done { display: none; padding: 4px 0 10px; }
+  .focus-box.all-done .focus-list { display: none; }
+  .focus-box.all-done .focus-done { display: block; animation: focus-fade .5s ease-out; }
+  .focus-done-words { margin: 0; font-family: var(--serif); font-size: 1.15rem; line-height: 1.35; color: var(--soft); }
+  .focus-done-more { margin-top: 4px; font-size: .72rem; color: var(--dim); }
+  .focus-done-more .quiet { font-size: inherit; color: var(--faint); }
+  @keyframes focus-fade { from { opacity: 0; transform: translateY(3px); } }
+
+  /* Focusing on one: it and its time fill the list's place; everything else on the page steps back */
+  .focus-session { display: none; }
+  .focus-box.focusing > :not(.focus-session) { display: none; }
+  .focus-box.focusing .focus-session { display: block; animation: focus-fade .4s ease-out; }
+  .session-words { margin: 6px 0 14px; font-family: var(--serif); font-size: 1.45rem; line-height: 1.3; color: var(--text);
+                   text-wrap: pretty; overflow-wrap: anywhere; }
+  .session-bar { height: 2px; border-radius: 1px; background: #ffffff1f; overflow: hidden; }
+  .session-bar span { display: block; height: 100%; width: 0; background: var(--soft); transition: width 1s linear; }
+  .session-time { margin-top: 8px; font-size: .78rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .session-actions { display: flex; gap: 16px; margin-top: 14px; }
+  .session-actions .quiet { font-size: .78rem; color: var(--faint); }
+  .session-actions .quiet:hover { color: var(--soft); }
+  .session-actions .main { color: var(--soft); }
+  body.focusing :is(.rail.right, .art) { opacity: .18; transition: opacity .8s; }
+  body.focusing :is(.rail.right, .art):hover { opacity: .85; }
+  .rail.right, .art { transition: opacity .8s; }
   .focus-item.done .focus-tick { background: var(--soft); border-color: var(--soft); }
   .focus-item.done .focus-tick svg { opacity: 1; transform: none; }
   .focus-item.done .focus-field { color: var(--dim); text-decoration: line-through; text-decoration-color: #ffffff40; }
@@ -378,10 +402,8 @@
   footer a { text-decoration: none; }
   footer a:hover { text-decoration: underline; }
 
-  /* --- Short windows: the news without where each is from, so the rails still fit --- */
+  /* --- Short windows: a little closer together, so the rails still fit --- */
   @media (max-height: 760px) {
-    .headlines .source { display: none; }
-    .headlines li + li { margin-top: 8px; }
     .rail-top, .rail-foot { gap: 20px; }
   }
 
@@ -403,37 +425,33 @@
 <body>
 
 <main class="hero">
-  <!-- Left of the painting: the time, the weather, and at the foot the trains -->
+  <!-- Left of the painting: the time, and under it today's focus, growing down -->
   <aside class="rail left">
     <div class="rail-top">
       <div>
-        <div class="clock-row">
-          <p class="clock" id="clock" aria-live="off"></p>
-          <svg class="seconds" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><g class="hand" id="seconds-hand"><circle cx="12" cy="2" r="1.6"/></g></svg>
-        </div>
+        <div class="clock-row"><p class="clock" id="clock" aria-live="off"></p></div>
         <div class="dateline" id="today"></div>
       </div>
-      <section class="weather" aria-label="Weather">
-        <div id="weather"></div>
-        <div class="forecast" id="forecast" hidden></div>
-      </section>
+      <section class="focus-box" id="focus" aria-label="Today’s focus"></section>
     </div>
-    <section id="trains" aria-label="Next trains" hidden></section>
   </aside>
 
   <section class="art" id="art" hidden></section>
 
-  <!-- Right of it: today's focus at the top, growing down, and at the foot the quote and the news -->
+  <!-- Right of it, quieter: the weather and tonight's moon, and at the foot the trains and a quote -->
   <aside class="rail right">
-    <section class="focus-box" id="focus" aria-label="Today’s focus"></section>
+    <div class="rail-top">
+      <section class="weather ambient" aria-label="Weather">
+        <div id="weather"></div>
+        <div class="forecast" id="forecast" hidden></div>
+        <div id="moon"></div>
+      </section>
+    </div>
     <div class="rail-foot">
+      <section class="ambient" id="trains" aria-label="Next trains" hidden></section>
       <section class="quote-card">
         <blockquote class="quote" id="quote"></blockquote>
         <div class="quote-author" id="quote-author"></div>
-      </section>
-      <section class="news">
-        <ol class="headlines" id="headlines" hidden></ol>
-        <a class="news-all" href="https://news.grahamhagenah.com">All the news →</a>
       </section>
     </div>
   </aside>
@@ -489,19 +507,6 @@
   }
   tick();
 
-  // --- The seconds dot: turned each frame to where the clock's seconds are, so it can't drift or jump. With reduced
-  //     motion it steps once a second instead of sweeping ---
-  const secondsHand = document.getElementById("seconds-hand");
-  const stepSeconds = matchMedia("(prefers-reduced-motion: reduce)");
-  let shownAngle;
-  function turnSeconds() {
-    const now = new Date();
-    const seconds = now.getSeconds() + (stepSeconds.matches ? 0 : now.getMilliseconds() / 1000);
-    const angle = (seconds * 6).toFixed(1);
-    if (angle !== shownAngle) secondsHand.setAttribute("transform", `rotate(${shownAngle = angle} 12 12)`);
-    requestAnimationFrame(turnSeconds);
-  }
-  turnSeconds();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { tick(); refreshWeather(); } });
 
   // --- Weather, from Open-Meteo (no key needed). The place is chosen once on this page (a city, a ZIP code or
@@ -574,8 +579,7 @@
     const now = data.current, daily = data.daily;
     const deg = (n) => `${Math.round(n)}°`;
     const chance = daily.precipitation_probability_max[0];
-    const sub = [`Feels ${deg(now.apparent_temperature)}`,
-                 `H ${deg(daily.temperature_2m_max[0])} L ${deg(daily.temperature_2m_min[0])}`];
+    const sub = [`H ${deg(daily.temperature_2m_max[0])} L ${deg(daily.temperature_2m_min[0])}`];
     if (chance >= 20) sub.push(`${chance}% ${isSnow(daily.weather_code[0]) ? "snow" : "rain"}`);
 
     const days = el("div", { className: "wx-days" });
@@ -593,9 +597,23 @@
       el("div", { className: "wx-now" }, el("span", { className: "wx-temp" }, deg(now.temperature_2m)),
         el("div", { className: "wx-what" }, weatherIcon(now.weather_code, now.is_day !== 0),
           WEATHER_WORDS[now.weather_code] || "")),
-      el("div", { className: "wx-sub" }, weatherHead(place), ` · ${sub.join(" · ")}`));
-    forecastBox.replaceChildren(days, daylight(daily), moonPhase());
-    forecastBox.hidden = false;
+      el("div", { className: "wx-sub" }, weatherHead(place), ` · ${sub.join(" · ")}`), weekButton());
+    forecastBox.replaceChildren(days, daylight(daily));
+    forecastBox.hidden = !weekShown;
+  }
+
+  // The rest of the week, and the daylight, one click away (closed again in each new tab)
+  let weekShown = false;
+  function weekButton() {
+    const button = el("button", { type: "button", className: "quiet wx-more" }, "This week");
+    button.setAttribute("aria-expanded", String(weekShown));
+    button.setAttribute("aria-controls", "forecast");
+    button.addEventListener("click", () => {
+      weekShown = !weekShown;
+      button.setAttribute("aria-expanded", String(weekShown));
+      forecastBox.hidden = !weekShown || !forecastBox.childElementCount;
+    });
+    return button;
   }
 
   // Sunrise and sunset, the day's light, and how much more (or less) there is tomorrow. Near the solstices the
@@ -675,6 +693,11 @@
       context.putImageData(image, 0, 0);
     }).catch(() => { canvas.hidden = true; });
   }
+
+  const moonBox = document.getElementById("moon");
+  const showMoon = () => moonBox.replaceChildren(moonPhase());
+  showMoon();
+  setInterval(() => { if (!document.hidden) showMoon(); }, 3600000);
 
   async function loadWeather(place, force) {
     const kept = stored(FORECAST_KEY);
@@ -782,7 +805,15 @@
     }));
   }
 
+  // Around the commute they show by themselves; at other times they're a click away, for ten minutes, and
+  // nothing is asked of the MBTA until then
+  const COMMUTE = [[7, 10], [16, 19]];  // from, to (hours)
+  let trainsAskedAt = 0;
+  const commuting = () => { const h = new Date().getHours(); return COMMUTE.some(([from, to]) => h >= from && h < to); };
+  const trainsWanted = () => commuting() || Date.now() - trainsAskedAt < 10 * 60000;
+
   async function loadTrains() {
+    if (!trainsWanted()) { renderTrains(); return; }
     const kept = stored(TRAINS_KEY);
     if (kept && Date.now() - kept.at < TRAINS_FRESH_MS) { trains = kept; renderTrains(); return; }
     const now = new Date();
@@ -816,8 +847,22 @@
   // One row per line, in a fixed order: the Red Line toward Ashmont and Braintree, the Green Line, the buses
   function renderTrains() {
     const now = Date.now();
-    const soon = (trains?.departures || []).filter((d) => new Date(d.time) - now > -30000);
-    if (!soon.length) { trainsBox.hidden = true; return; }
+    if (!trainsWanted()) {
+      const ask = el("button", { type: "button", className: "quiet trains-ask" }, "Next trains");
+      ask.addEventListener("click", () => { trainsAskedAt = Date.now(); loadTrains(); });
+      trainsBox.replaceChildren(ask);
+      trainsBox.hidden = false;
+      return;
+    }
+    const soon = (trains?.departures || []).filter((d) => {
+      const away = new Date(d.time) - now;
+      return away > -30000 && away < 60 * 60000;  // nothing more than an hour off
+    });
+    if (!soon.length) {  // asked for, and none within the hour: it says so, rather than nothing showing
+      trainsBox.replaceChildren(el("div", { className: "trains-none" }, "No trains in the next hour"));
+      trainsBox.hidden = !trains;
+      return;
+    }
     const rows = new Map();
     for (const d of soon.sort((a, b) => new Date(a.time) - new Date(b.time))) {
       const key = rowOf(d.route);  // one row per line: Ashmont and Braintree trains together, the 87 and 88 too
@@ -891,9 +936,25 @@
   adding.setAttribute("aria-label", "Add a focus");
   adding.setAttribute("enterkeyhint", "done");
   const focusHint = el("div", { className: "focus-hint" });
+  const showAllAnyway = el("button", { type: "button", className: "quiet" }, "see the list");
+  showAllAnyway.addEventListener("click", () => { listAnyway = true; focusBox.classList.remove("all-done"); });
+  const focusDone = el("div", { className: "focus-done", role: "status" },
+    el("p", { className: "focus-done-words" }, "All done for today."),
+    el("div", { className: "focus-done-more" }, "Go outside. · ", showAllAnyway));
+  const sessionWords = el("p", { className: "session-words" });
+  const sessionFill = el("span");
+  const sessionTime = el("div", { className: "session-time", role: "timer" });
+  const sessionDone = el("button", { type: "button", className: "quiet main" }, "Done");
+  const sessionMore = el("button", { type: "button", className: "quiet" }, "5 more minutes");
+  const sessionStop = el("button", { type: "button", className: "quiet" }, "Stop");
+  const focusSession = el("div", { className: "focus-session" },
+    el("div", { className: "focus-head" }, el("span", { className: "focus-label" }, "Focusing on")),
+    sessionWords, el("div", { className: "session-bar" }, sessionFill), sessionTime,
+    el("div", { className: "session-actions" }, sessionDone, sessionMore, sessionStop));
   focusBox.append(
     el("div", { className: "focus-head" }, el("span", { className: "focus-label" }, "Today’s focus"), focusCount),
-    focusList, el("div", { className: "focus-add" }, adding), focusHint);
+    focusList, focusDone, el("div", { className: "focus-add" }, adding), focusHint, focusSession);
+  let listAnyway = false;  // "see the list" when they're all done, until one isn't
   const focusRows = new Map();  // id → its row
 
   // A row opening or folding away, by its height, briefly (or at once, with less motion asked for)
@@ -940,9 +1001,12 @@
       saveItem(item.id, (it) => ({ ...it, text }));
       syncFocus();
     });
+    const start = el("button", { type: "button", className: "quiet focus-start", title: `Focus on this for ${SESSION_MINUTES} minutes` });
+    start.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.8v8.4l7-4.2z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    start.addEventListener("click", () => startSession(item.id));
     const remove = el("button", { type: "button", className: "quiet focus-delete", title: "Delete" }, "×");
     remove.addEventListener("click", () => deleteItem(item.id));
-    row.append(tick, field, remove);
+    row.append(tick, field, start, remove);
     return row;
   }
 
@@ -975,19 +1039,29 @@
       tick.setAttribute("aria-label", `Done: ${item.text}`);
       tick.title = item.done ? "Not done yet" : "Done";
       row.querySelector(".focus-delete").setAttribute("aria-label", `Delete: ${item.text}`);
+      row.querySelector(".focus-start").setAttribute("aria-label", `Focus on this for ${SESSION_MINUTES} minutes: ${item.text}`);
       field.setAttribute("aria-label", item.text);
       if (document.activeElement !== field && field.value !== item.text) { field.value = item.text; grow(field); }
       if (fresh) { grow(field); if (focusShown) slide(row, true); }
     }
-    const done = items.filter((item) => item.done).length;
+    const done = items.filter((item) => item.done).length, open = items.length - done;
     focusCount.textContent = items.length ? `${done} of ${items.length}` : "";
-    adding.placeholder = items.length ? "Add another" : "What’s the focus today?";
+    adding.placeholder = !items.length ? "What’s the focus today?" : open >= FOCUS_PLENTY ? "Keep it to a few" : "Add another";
+    // All ticked off: after a moment, so the last tick is seen, the list gives way to a quiet word
+    const allDone = items.length > 0 && !open;
+    if (!allDone) { listAnyway = false; focusBox.classList.remove("all-done"); }
+    else if (!listAnyway && !focusBox.classList.contains("all-done")) {
+      if (!focusShown) focusBox.classList.add("all-done");
+      else setTimeout(() => { if (!listAnyway && readFocus().every((it) => it.done) && readFocus().length) focusBox.classList.add("all-done"); }, 700);
+    }
     focusShown = true;
+    showSession(items);
   }
 
   adding.addEventListener("input", () => {
     grow(adding);
-    focusHint.textContent = adding.value.trim() ? "Return to add" : "";
+    const open = readFocus().filter((item) => !item.done).length;
+    focusHint.textContent = !adding.value.trim() ? "" : open >= FOCUS_PLENTY ? "Return to add · that’s a lot for one day" : "Return to add";
   });
   adding.addEventListener("keydown", (event) => {
     if (event.key === "Escape") { adding.value = ""; grow(adding); focusHint.textContent = ""; adding.blur(); return; }
@@ -1006,6 +1080,63 @@
     };
     follow();
   });
+
+  // --- Focusing on one: its ▷ starts 25 minutes on it alone. It and a calm count of the minutes left take the
+  //     list's place, the rest of the page steps back, and the tab's title says how long is left. Done ticks it
+  //     off; when the time's up it says so and offers five more minutes. It carries on across tabs and reloads. ---
+  const SESSION_KEY = "focus-session", SESSION_MINUTES = 25, FOCUS_PLENTY = 5;
+  const pageTitle = document.title;
+  let sessionTimer;
+  const readSession = () => stored(SESSION_KEY);  // { id, start, minutes }
+  function startSession(id) {
+    store(SESSION_KEY, { id, start: Date.now(), minutes: SESSION_MINUTES });
+    syncFocus();
+  }
+  function endSession() {
+    try { localStorage.removeItem(SESSION_KEY); } catch {}
+    syncFocus();
+  }
+  sessionDone.addEventListener("click", () => {
+    const session = readSession();
+    if (session) saveItem(session.id, (it) => ({ ...it, done: true, doneOn: dayKey(new Date()) }));
+    endSession();
+  });
+  sessionStop.addEventListener("click", endSession);
+  sessionMore.addEventListener("click", () => {
+    const session = readSession();
+    if (!session) return;
+    const over = Math.max(0, Date.now() - (session.start + session.minutes * 60000));
+    store(SESSION_KEY, { ...session, minutes: session.minutes + 5 + over / 60000 });
+    syncFocus();
+  });
+  function showSession(items) {
+    clearTimeout(sessionTimer);
+    const session = readSession(), item = session && items.find((it) => it.id === session.id && !it.done);
+    if (session && !item) { try { localStorage.removeItem(SESSION_KEY); } catch {} }
+    const on = Boolean(item);
+    if (on && !focusBox.classList.contains("focusing") && focusBox.contains(document.activeElement)) document.activeElement.blur();
+    focusBox.classList.toggle("focusing", on);
+    document.body.classList.toggle("focusing", on);
+    if (!on) { document.title = pageTitle; return; }
+    sessionWords.textContent = item.text;
+    const total = session.minutes * 60000, left = session.start + total - Date.now();
+    const minutes = Math.ceil(left / 60000);
+    sessionFill.style.width = `${Math.min(100, Math.max(0, (1 - left / total) * 100)).toFixed(2)}%`;
+    if (left > 0) {
+      sessionTime.textContent = minutes === 1 ? "1 minute left" : `${minutes} minutes left`;
+      document.title = `${minutes} min · ${item.text}`;
+      sessionMore.hidden = true;
+      sessionDone.textContent = "Done";
+      sessionTimer = setTimeout(() => showSession(readFocus()), Math.min(15000, left + 50));
+    } else {
+      sessionTime.textContent = "Time’s up.";
+      document.title = `Time’s up · ${item.text}`;
+      sessionMore.hidden = false;
+      sessionDone.textContent = "Done";
+    }
+  }
+  window.addEventListener("storage", (event) => { if (event.key === SESSION_KEY) syncFocus(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) showSession(readFocus()); });
 
   syncFocus();
   requestAnimationFrame(() => focusBox.querySelectorAll(".focus-field").forEach(grow));
@@ -1028,33 +1159,6 @@
   document.getElementById("quote").textContent = `“${quoteText}”`;
   document.getElementById("quote-author").append(
     "— ", link(quoteAuthor, `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(quoteAuthor)}`));
-
-  // --- The news page's latest three: the ones baked in at build time at once, then the feed's newest if it
-  //     answers. On any failure the baked-in ones stay. ---
-  function renderHeadlines(posts) {
-    const list = document.getElementById("headlines");
-    if (!posts || !posts.length) return;
-    list.replaceChildren(...posts.map((post) => el("li", {}, el("a", { href: post.link },
-      el("span", { className: "headline" }, post.title),
-      post.source && el("span", { className: "source" }, post.source)))));
-    list.hidden = false;
-  }
-
-  renderHeadlines(DATA && DATA.news);
-
-  fetch("https://news.grahamhagenah.com/feed.xml")
-    .then((response) => response.ok ? response.text() : Promise.reject(response.status))
-    .then((text) => {
-      const feed = new DOMParser().parseFromString(text, "application/xml");
-      const posts = [...feed.querySelectorAll("item")].map((item) => ({
-        title: (item.querySelector("title")?.textContent || "").trim(),
-        link: (item.querySelector("link")?.textContent || "").trim(),
-        source: (item.getElementsByTagNameNS("http://purl.org/dc/elements/1.1/", "creator")[0]?.textContent || "").trim(),
-      })).filter((post) => post.title && /^https?:/.test(post.link))
-        .filter((post, i, all) => all.findIndex((p) => p.source === post.source) === i).slice(0, 3);
-      renderHeadlines(posts);
-    })
-    .catch(() => {});
 
   // --- Art of the day: its own card, every day ---
   function todaysArt() {
