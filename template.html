@@ -325,6 +325,39 @@
   .trains .mins { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .trains .sched { color: var(--dim); }
 
+  /* --- Today's focus: one line for the day, set with Return, ticked off when it's done; the scratch note under it --- */
+  .focus { margin-bottom: 18px; }
+  .focus-label { margin-bottom: 6px; font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+                 color: var(--dim); }
+  .focus-input {
+    display: block; width: 100%; margin: 0; padding: 0 0 6px; resize: none; overflow: hidden;
+    font-family: var(--serif); font-size: 1.05rem; line-height: 1.4; color: var(--text);
+    background: none; border: 0; border-bottom: 1px solid #ffffff1f; border-radius: 0;
+  }
+  .focus-input::placeholder { color: #ffffff47; }
+  .focus-input:focus { outline: none; border-bottom-color: #ffffff59; }
+  .focus-hint { margin-top: 5px; min-height: 1.2em; font-size: .7rem; color: var(--dim); }
+  .focus-hint .quiet { font-size: inherit; color: var(--faint); }
+  .focus-goal { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+  .focus-tick {
+    width: 20px; height: 20px; margin-top: 2px; padding: 0; border: 1.5px solid #ffffff59; border-radius: 50%;
+    background: none; color: var(--bg); cursor: pointer; display: grid; place-items: center;
+    transition: background .2s, border-color .2s;
+  }
+  .focus-tick:hover { border-color: var(--soft); }
+  .focus-tick svg { width: 12px; height: 12px; opacity: 0; transition: opacity .2s; }
+  .focus-text {
+    margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: text;
+    font-family: var(--serif); font-size: 1.15rem; line-height: 1.35; color: var(--text); text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  .focus-clear { padding: 2px 0 0; font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .2s; }
+  .focus-goal:hover .focus-clear, .focus-clear:focus-visible { opacity: 1; }
+  @media (hover: none) { .focus-clear { opacity: 1; } }
+  .focus.done .focus-tick { background: var(--soft); border-color: var(--soft); }
+  .focus.done .focus-tick svg { opacity: 1; }
+  .focus.done .focus-text { color: var(--dim); text-decoration: line-through; text-decoration-color: #ffffff40; }
+
   /* --- A scratch note: just text on the column, growing as you write, kept in this browser --- */
   .note {
     display: block; width: 100%; min-height: 1.5em; margin: 0; padding: 0; resize: none; overflow: hidden;
@@ -406,6 +439,7 @@
       </section>
     </div>
     <section class="note-box">
+      <div class="focus" id="focus"></div>
       <textarea class="note" id="note" rows="1" placeholder="Note" aria-label="Note, kept in this browser"
                 spellcheck="true"></textarea>
     </section>
@@ -834,6 +868,80 @@
     if (event.key === NOTE_KEY && document.activeElement !== note) { note.value = event.newValue || ""; fit(); }
   });
   requestAnimationFrame(fit);
+
+  // --- Today's focus: one thing to keep in mind today. Typed and set with Return, it becomes the day's headline,
+  //     with a circle to tick it off. It belongs to the day it was set: the next morning the box is empty again,
+  //     offering to carry over yesterday's if it wasn't done. Kept in this browser, the same in every tab. ---
+  const FOCUS_KEY = "focus";
+  const focusBox = document.getElementById("focus");
+  let editingFocus = false;
+  const readFocus = () => stored(FOCUS_KEY);  // { day, text, done }
+  function saveFocus(value) {
+    try { value ? localStorage.setItem(FOCUS_KEY, JSON.stringify(value)) : localStorage.removeItem(FOCUS_KEY); } catch {}
+    renderFocus();
+  }
+  function renderFocus() {
+    const today = dayKey(new Date()), kept = readFocus();
+    const current = kept && kept.day === today && kept.text ? kept : null;
+    focusBox.classList.toggle("done", Boolean(current?.done));
+    focusBox.dataset.day = today;
+    const label = el("div", { className: "focus-label" }, "Today’s focus");
+    if (current && !editingFocus) {
+      const tick = el("button", { type: "button", className: "focus-tick",
+                                  title: current.done ? "Not done yet" : "Done" });
+      tick.setAttribute("aria-pressed", String(Boolean(current.done)));
+      tick.setAttribute("aria-label", "Done");
+      tick.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      tick.addEventListener("click", () => saveFocus({ ...current, done: !current.done }));
+      const text = el("button", { type: "button", className: "focus-text", title: "Change it" }, current.text);
+      text.addEventListener("click", () => { editingFocus = true; renderFocus(); });
+      const clear = el("button", { type: "button", className: "quiet focus-clear", title: "Clear today’s focus" }, "×");
+      clear.setAttribute("aria-label", "Clear today’s focus");
+      clear.addEventListener("click", () => saveFocus(null));
+      focusBox.replaceChildren(label, el("div", { className: "focus-goal" }, tick, text, clear));
+      return;
+    }
+    // Asking for it: a line to type on, set with Return (Escape leaves a change unmade)
+    const input = el("textarea", { className: "focus-input", rows: 1, placeholder: "What’s the one thing today?",
+                                   value: current?.text || "", spellcheck: true });
+    input.setAttribute("aria-label", "Today’s focus");
+    input.setAttribute("enterkeyhint", "done");
+    const grow = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
+    const hint = el("div", { className: "focus-hint" });
+    const showHint = () => {
+      const left = kept && kept.day < today && kept.text && !kept.done ? kept : null;
+      if (input.value.trim()) hint.replaceChildren("Return to set it");
+      else if (left) {
+        const carry = el("button", { type: "button", className: "quiet" }, "carry it over");
+        carry.addEventListener("click", () => saveFocus({ day: today, text: left.text, done: false }));
+        hint.replaceChildren(`Yesterday: ${left.text} · `, carry);
+      } else hint.replaceChildren();
+    };
+    input.addEventListener("input", () => { grow(); showHint(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        const text = input.value.replace(/\s+/g, " ").trim();
+        editingFocus = false;
+        saveFocus(text ? { day: today, text, done: current?.text === text ? Boolean(current.done) : false } : null);
+      } else if (event.key === "Escape" && editingFocus) {
+        editingFocus = false; renderFocus();
+      }
+    });
+    input.addEventListener("blur", () => { if (editingFocus) { editingFocus = false; renderFocus(); } });
+    focusBox.replaceChildren(label, input, hint);
+    showHint();
+    requestAnimationFrame(grow);
+    if (editingFocus) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  }
+  renderFocus();
+  window.addEventListener("storage", (event) => {
+    if (event.key === FOCUS_KEY && !focusBox.contains(document.activeElement)) renderFocus();
+  });
+  // A new day empties it: checked whenever the tab comes back, and each minute
+  const newDay = () => { if (focusBox.dataset.day !== dayKey(new Date()) && !focusBox.contains(document.activeElement)) renderFocus(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) newDay(); });
+  setInterval(newDay, 60000);
 
   // --- One quote a day: the build's pick for today, else the latest before it ---
   function todaysQuote() {
