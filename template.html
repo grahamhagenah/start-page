@@ -57,7 +57,8 @@
 
   /* Each rail: its main things from the top, and one at the foot */
   .rail { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 0; overflow: hidden; }
-  .rail-top { display: flex; flex-direction: column; gap: 26px; min-height: 0; }
+  .rail-top, .rail-foot { display: flex; flex-direction: column; gap: 26px; min-height: 0; }
+  .rail-foot { flex: none; }
   .hero > .art { grid-column: 2; grid-row: 1; }
   .rail.left { grid-column: 1; grid-row: 1; }
   .rail.right { grid-column: 3; grid-row: 1; }
@@ -325,39 +326,42 @@
   .trains .mins { color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .trains .sched { color: var(--dim); }
 
-  /* --- Today's focus: a short list, like reminders. Return adds one, the circle ticks it off, x deletes it --- */
-  .focus-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  /* --- Today's focus: a short list, like reminders. Each one's words can be changed where they are; Return adds
+         one, the circle ticks it off, x deletes it. Changes happen in place, so nothing jumps --- */
+  .focus-head { display: flex; justify-content: space-between; align-items: center; height: 1.1rem; margin-bottom: 8px; }
   .focus-label { font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
   .focus-count { font-size: .68rem; color: var(--dim); font-variant-numeric: tabular-nums; }
-  .focus-list { list-style: none; margin: 0; padding: 0; max-height: 34vh; overflow-y: auto; scrollbar-width: none; }
+  /* At the top of its rail, the list grows down toward the quote and the news, and scrolls once it meets them */
+  .focus-box { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .focus-box > :not(.focus-list) { flex: none; }
+  .focus-list { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; }
   .focus-list::-webkit-scrollbar { display: none; }
-  .focus-item { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 4px 0; }
+  .focus-item, .focus-add { display: grid; grid-template-columns: 18px minmax(0, 1fr) 14px; gap: 10px; align-items: start;
+                            padding: 4px 0; }
   .focus-tick {
-    width: 18px; height: 18px; margin-top: 2px; padding: 0; border: 1.5px solid #ffffff59; border-radius: 50%;
+    width: 18px; height: 18px; margin-top: 1.5px; padding: 0; border: 1.5px solid #ffffff59; border-radius: 50%;
     background: none; color: var(--bg); cursor: pointer; display: grid; place-items: center;
-    transition: background .2s, border-color .2s;
+    transition: background .18s, border-color .18s;
   }
   .focus-tick:hover { border-color: var(--soft); }
-  .focus-tick svg { width: 11px; height: 11px; opacity: 0; transition: opacity .2s; }
-  .focus-text, .focus-edit {
-    margin: 0; padding: 0; border: 0; background: none; text-align: left;
-    font: inherit; font-size: .95rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere;
+  .focus-tick svg { width: 11px; height: 11px; opacity: 0; transform: scale(.6); transition: opacity .18s, transform .18s; }
+  .focus-field {
+    display: block; width: 100%; height: 1.4em; margin: 0; padding: 0; border: 0; border-radius: 0; background: none;
+    resize: none; overflow: hidden; font: inherit; font-size: .95rem; line-height: 1.4; color: var(--text);
+    transition: color .18s;
   }
-  .focus-text { cursor: text; text-wrap: pretty; }
-  .focus-edit { width: 100%; resize: none; overflow: hidden; display: block; }
-  .focus-edit:focus { outline: none; }
-  .focus-delete { padding: 1px 0 0; font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .2s; }
-  .focus-item:hover .focus-delete, .focus-delete:focus-visible { opacity: 1; }
+  .focus-field:focus { outline: none; }
+  .focus-field::placeholder { color: #ffffff47; }
+  .focus-delete { padding: 2px 0 0; font-size: 1rem; line-height: 1; opacity: 0; transition: opacity .15s; }
+  .focus-item:hover .focus-delete, .focus-item:focus-within .focus-delete { opacity: 1; }
   @media (hover: none) { .focus-delete { opacity: 1; } }
   .focus-item.done .focus-tick { background: var(--soft); border-color: var(--soft); }
-  .focus-item.done .focus-tick svg { opacity: 1; }
-  .focus-item.done .focus-text { color: var(--dim); text-decoration: line-through; text-decoration-color: #ffffff40; }
-  /* The line to add one: a circle waiting, like the items' */
-  .focus-add { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: start; padding: 4px 0; }
-  .focus-add::before { content: "+"; width: 18px; height: 18px; margin-top: 2px; display: grid; place-items: center;
+  .focus-item.done .focus-tick svg { opacity: 1; transform: none; }
+  .focus-item.done .focus-field { color: var(--dim); text-decoration: line-through; text-decoration-color: #ffffff40; }
+  /* The line to add one, a + where the circle will be */
+  .focus-add::before { content: "+"; width: 18px; height: 18px; margin-top: 1.5px; display: grid; place-items: center;
                        font-size: .95rem; line-height: 1; color: var(--dim); }
-  .focus-add .focus-edit::placeholder { color: #ffffff47; }
-  .focus-hint { min-height: 1.2em; margin-top: 2px; padding-left: 28px; font-size: .68rem; color: var(--dim); }
+  .focus-hint { min-height: 1.2em; padding-left: 28px; font-size: .68rem; line-height: 1.2em; color: var(--dim); }
 
 
   footer {
@@ -378,7 +382,7 @@
   @media (max-height: 760px) {
     .headlines .source { display: none; }
     .headlines li + li { margin-top: 8px; }
-    .rail-top { gap: 20px; }
+    .rail-top, .rail-foot { gap: 20px; }
   }
 
   /* --- Phones and narrow windows: the painting, then everything else in a column under it, scrolling --- */
@@ -387,7 +391,7 @@
             padding: max(20px, env(safe-area-inset-top)) 20px max(48px, env(safe-area-inset-bottom)); }
     .art { order: -1; margin: 0 -4px; }
     .art .frame img { max-height: 70svh; }
-    .rail, .rail-top { display: contents; }
+    .rail, .rail-top, .rail-foot { display: contents; }
     footer { padding-top: 40px; }
   }
 
@@ -419,9 +423,10 @@
 
   <section class="art" id="art" hidden></section>
 
-  <!-- Right of it: the quote and the news, and at the foot today's focus -->
+  <!-- Right of it: today's focus at the top, growing down, and at the foot the quote and the news -->
   <aside class="rail right">
-    <div class="rail-top">
+    <section class="focus-box" id="focus" aria-label="Today’s focus"></section>
+    <div class="rail-foot">
       <section class="quote-card">
         <blockquote class="quote" id="quote"></blockquote>
         <div class="quote-author" id="quote-author"></div>
@@ -431,9 +436,6 @@
         <a class="news-all" href="https://news.grahamhagenah.com">All the news →</a>
       </section>
     </div>
-    <section class="note-box">
-      <div class="focus" id="focus" aria-label="Today’s focus"></div>
-    </section>
   </aside>
 </main>
 
@@ -846,16 +848,20 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTrains(); });
 
 
-  // --- Today's focus: a short list, like reminders. Return adds one (and leaves the line ready for the next),
-  //     the circle ticks it off, x deletes it, and clicking one's words changes them (emptied, it's deleted).
-  //     What isn't done carries on to the next day; what was ticked off on an earlier day is cleared away. Kept
-  //     in this browser, the same in every tab. What was in the old scratch note, and the old single focus,
-  //     come in as items the first time. ---
+  // --- Today's focus: a short list, like reminders. Each one's words can be changed where they are (Return or
+  //     clicking away keeps the change, Escape takes it back, and emptied it's deleted); the line under them adds
+  //     one with Return and stays ready for the next; the circle ticks one off; x deletes it. Everything changes
+  //     in place, never redrawn, so the list keeps its scroll, the caret stays put and a click is never lost; a
+  //     new one opens and a deleted one folds away, briefly. What isn't done carries on to the next day; what was
+  //     ticked off on an earlier day is cleared away. Kept in this browser, the same in every tab. What was in
+  //     the old scratch note, and the old single focus, come in as items the first time. ---
   const FOCUS_KEY = "focus-list";
   const focusBox = document.getElementById("focus");
-  let editing = null;  // the id of the item being changed
+  const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const tidy = (text) => text.replace(/\s+/g, " ").trim();
+  const submitted = (event) => event.key === "Enter" && !event.shiftKey && !event.isComposing;
+  const grow = (field) => { field.style.height = "auto"; field.style.height = `${field.scrollHeight}px`; };
 
   function readFocus() {
     let items = stored(FOCUS_KEY);
@@ -875,93 +881,138 @@
     const today = dayKey(new Date());
     return items.filter((item) => !(item.done && item.doneOn && item.doneOn < today));
   }
-  function saveFocus(items) {
-    store(FOCUS_KEY, items);
-    renderFocus();
-  }
-  const change = (id, update) => saveFocus(readFocus().flatMap((item) => {
-    if (item.id !== id) return [item];
-    const next = update(item);
-    return next ? [next] : [];
-  }));
+  const writeFocus = (items) => store(FOCUS_KEY, items);
+  const saveItem = (id, update) => writeFocus(readFocus().map((item) => (item.id === id ? update(item) : item)));
 
-  function line(value, placeholder, label) {  // a line to type on that grows as it's written
-    const input = el("textarea", { className: "focus-edit", rows: 1, value, placeholder, spellcheck: true });
-    input.setAttribute("aria-label", label);
-    input.setAttribute("enterkeyhint", "done");
-    const grow = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; };
-    input.addEventListener("input", grow);
-    requestAnimationFrame(grow);
-    return input;
-  }
-  const submitted = (event) => event.key === "Enter" && !event.shiftKey && !event.isComposing;
+  // The parts that stay, made once; syncFocus keeps them in step with what's stored
+  const focusCount = el("span", { className: "focus-count" });
+  const focusList = el("ul", { className: "focus-list" });
+  const adding = el("textarea", { className: "focus-field", rows: 1, spellcheck: true });
+  adding.setAttribute("aria-label", "Add a focus");
+  adding.setAttribute("enterkeyhint", "done");
+  const focusHint = el("div", { className: "focus-hint" });
+  focusBox.append(
+    el("div", { className: "focus-head" }, el("span", { className: "focus-label" }, "Today’s focus"), focusCount),
+    focusList, el("div", { className: "focus-add" }, adding), focusHint);
+  const focusRows = new Map();  // id → its row
 
-  function renderFocus() {
-    const items = readFocus(), done = items.filter((item) => item.done).length;
-    focusBox.dataset.day = dayKey(new Date());
-    const list = el("ul", { className: "focus-list" });
+  // A row opening or folding away, by its height, briefly (or at once, with less motion asked for)
+  function slide(row, opening) {
+    if (stillMotion.matches) return Promise.resolve();
+    const style = getComputedStyle(row);
+    const open = { height: `${row.offsetHeight}px`, paddingTop: style.paddingTop, paddingBottom: style.paddingBottom, opacity: 1 };
+    const shut = { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 };
+    row.style.overflow = "hidden";
+    const motion = row.animate(opening ? [shut, open] : [open, shut], { duration: opening ? 180 : 160, easing: "ease-out" });
+    return motion.finished.then(() => { row.style.overflow = ""; }, () => {});
+  }
+
+  function deleteItem(id) {
+    writeFocus(readFocus().filter((item) => item.id !== id));
+    syncFocus();
+  }
+
+  function makeRow(item) {
+    const row = el("li", { className: "focus-item" });
+    const tick = el("button", { type: "button", className: "focus-tick" });
+    tick.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    tick.addEventListener("click", () => {
+      saveItem(item.id, (it) => ({ ...it, done: !it.done, doneOn: it.done ? null : dayKey(new Date()) }));
+      syncFocus();
+    });
+    const field = el("textarea", { className: "focus-field", rows: 1, spellcheck: false });
+    field.setAttribute("enterkeyhint", "done");
+    let before = "";
+    field.addEventListener("focus", () => { before = field.value; field.spellcheck = true; });
+    field.addEventListener("input", () => {
+      grow(field);
+      if (tidy(field.value)) saveItem(item.id, (it) => ({ ...it, text: tidy(field.value) }));
+    });
+    field.addEventListener("keydown", (event) => {
+      if (submitted(event)) { event.preventDefault(); field.blur(); }
+      else if (event.key === "Escape") { field.value = before; field.blur(); }
+    });
+    field.addEventListener("blur", () => {
+      field.spellcheck = false;
+      const text = tidy(field.value);
+      if (!text) { deleteItem(item.id); return; }
+      if (field.value !== text) { field.value = text; grow(field); }
+      saveItem(item.id, (it) => ({ ...it, text }));
+      syncFocus();
+    });
+    const remove = el("button", { type: "button", className: "quiet focus-delete", title: "Delete" }, "×");
+    remove.addEventListener("click", () => deleteItem(item.id));
+    row.append(tick, field, remove);
+    return row;
+  }
+
+  let focusShown = false;  // the first time, everything is just there, without opening
+  function syncFocus() {
+    const items = readFocus(), today = dayKey(new Date());
+    focusBox.dataset.day = today;
+    const wanted = new Set(items.map((item) => item.id));
+    for (const [id, row] of focusRows) {
+      if (wanted.has(id)) continue;
+      focusRows.delete(id);
+      row.classList.add("leaving");
+      const field = row.querySelector(".focus-field");
+      if (document.activeElement === field) field.blur();
+      slide(row, false).then(() => row.remove());
+    }
+    let previous = null;
     for (const item of items) {
-      const row = el("li", { className: `focus-item${item.done ? " done" : ""}` });
-      const tick = el("button", { type: "button", className: "focus-tick", title: item.done ? "Not done yet" : "Done" });
+      let row = focusRows.get(item.id), fresh = false;
+      if (!row) { row = makeRow(item); focusRows.set(item.id, row); fresh = true; }
+      // In its place: straight after the one before it (rows folding away are passed over)
+      let after = previous ? previous.nextElementSibling : focusList.firstElementChild;
+      while (after && after.classList.contains("leaving")) after = after.nextElementSibling;
+      if (after !== row) focusList.insertBefore(row, after);
+      previous = row;
+
+      row.classList.toggle("done", item.done);
+      const tick = row.querySelector(".focus-tick"), field = row.querySelector(".focus-field");
       tick.setAttribute("aria-pressed", String(item.done));
       tick.setAttribute("aria-label", `Done: ${item.text}`);
-      tick.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.3 2.3 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      tick.addEventListener("click", () => change(item.id, (it) =>
-        ({ ...it, done: !it.done, doneOn: it.done ? null : dayKey(new Date()) })));
-      let words;
-      if (editing === item.id) {
-        words = line(item.text, "", "Change this focus");
-        let finished = false;
-        const finish = (keep) => {
-          if (finished) return; finished = true; editing = null;
-          if (keep) change(item.id, (it) => (tidy(words.value) ? { ...it, text: tidy(words.value) } : null));
-          else renderFocus();
-        };
-        words.addEventListener("keydown", (event) => {
-          if (submitted(event)) { event.preventDefault(); finish(true); }
-          else if (event.key === "Escape") finish(false);
-        });
-        words.addEventListener("blur", () => finish(true));
-      } else {
-        words = el("button", { type: "button", className: "focus-text", title: "Change it" }, item.text);
-        words.addEventListener("click", () => { editing = item.id; renderFocus(); });
-      }
-      const remove = el("button", { type: "button", className: "quiet focus-delete", title: "Delete" }, "×");
-      remove.setAttribute("aria-label", `Delete: ${item.text}`);
-      remove.addEventListener("click", () => change(item.id, () => null));
-      row.append(tick, words, remove);
-      list.append(row);
+      tick.title = item.done ? "Not done yet" : "Done";
+      row.querySelector(".focus-delete").setAttribute("aria-label", `Delete: ${item.text}`);
+      field.setAttribute("aria-label", item.text);
+      if (document.activeElement !== field && field.value !== item.text) { field.value = item.text; grow(field); }
+      if (fresh) { grow(field); if (focusShown) slide(row, true); }
     }
-
-    const adding = line("", items.length ? "Add another" : "What’s the focus today?", "Add a focus");
-    const hint = el("div", { className: "focus-hint" });
-    adding.addEventListener("input", () => { hint.textContent = adding.value.trim() ? "Return to add" : ""; });
-    adding.addEventListener("keydown", (event) => {
-      if (!submitted(event)) return;
-      event.preventDefault();
-      const text = tidy(adding.value);
-      if (!text) return;
-      saveFocus([...readFocus(), { id: newId(), text, done: false, doneOn: null }]);
-      focusBox.querySelector(".focus-add .focus-edit").focus();
-      const shown = focusBox.querySelector(".focus-list");
-      shown.scrollTop = shown.scrollHeight;
-    });
-
-    focusBox.replaceChildren(
-      el("div", { className: "focus-head" }, el("span", { className: "focus-label" }, "Today’s focus"),
-        items.length ? el("span", { className: "focus-count" }, `${done} of ${items.length}`) : null),
-      list, el("div", { className: "focus-add" }, adding), hint);
-    const changing = list.querySelector(".focus-edit");
-    if (changing) { changing.focus(); changing.setSelectionRange(changing.value.length, changing.value.length); }
+    const done = items.filter((item) => item.done).length;
+    focusCount.textContent = items.length ? `${done} of ${items.length}` : "";
+    adding.placeholder = items.length ? "Add another" : "What’s the focus today?";
+    focusShown = true;
   }
-  renderFocus();
-  window.addEventListener("storage", (event) => {
-    if (event.key === FOCUS_KEY && !focusBox.contains(document.activeElement)) renderFocus();
+
+  adding.addEventListener("input", () => {
+    grow(adding);
+    focusHint.textContent = adding.value.trim() ? "Return to add" : "";
   });
+  adding.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { adding.value = ""; grow(adding); focusHint.textContent = ""; adding.blur(); return; }
+    if (!submitted(event)) return;
+    event.preventDefault();
+    const text = tidy(adding.value);
+    if (!text) return;
+    writeFocus([...readFocus(), { id: newId(), text, done: false, doneOn: null }]);
+    adding.value = ""; grow(adding); focusHint.textContent = "";
+    syncFocus();
+    // When the list is full, it keeps to its end while the new one opens, so the line you're typing on stays put
+    const until = performance.now() + 240;
+    const follow = () => {
+      focusList.scrollTop = focusList.scrollHeight;
+      if (!stillMotion.matches && performance.now() < until) requestAnimationFrame(follow);
+    };
+    follow();
+  });
+
+  syncFocus();
+  requestAnimationFrame(() => focusBox.querySelectorAll(".focus-field").forEach(grow));
+  window.addEventListener("resize", () => focusBox.querySelectorAll(".focus-field").forEach(grow));
+  window.addEventListener("storage", (event) => { if (event.key === FOCUS_KEY) syncFocus(); });
   // A new day clears what was ticked off before it: checked when the tab comes back, and each minute
-  const newDay = () => {
-    if (focusBox.dataset.day !== dayKey(new Date()) && !focusBox.contains(document.activeElement)) renderFocus();
-  };
+  const newDay = () => { if (focusBox.dataset.day !== dayKey(new Date())) syncFocus(); };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) newDay(); });
   setInterval(newDay, 60000);
 

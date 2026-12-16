@@ -5,7 +5,7 @@ The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamh
 The painting of the day hangs in the middle of the screen, as large as the window allows, as on
 [reddit.grahamhagenah.com](https://reddit.grahamhagenah.com). Everything else is on the same screen, with no
 scrolling, in a narrow rail either side of it: on the left the clock, the weather and the trains; on the right
-the quote, the news and today's focus. On a phone it's the painting, then everything in a column under it.
+today's focus, the quote and the news. On a phone it's the painting, then everything in a column under it.
 
 - **Clock and date**, kept to the minute.
 - **Weather** from [Open-Meteo](https://open-meteo.com) (no key needed): now, today's high and low, and the
