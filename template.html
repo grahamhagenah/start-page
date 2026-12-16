@@ -187,9 +187,13 @@
     position: absolute;
     top: max(14px, env(safe-area-inset-top));
     right: max(14px, env(safe-area-inset-right));
-    font-size: 1.2rem !important;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    padding: 0 !important;
     transition: opacity .6s;
   }
+  .viewer-close svg { width: 12px; height: 12px; display: block; }
 
   .looked { margin: 4px 0 0; font-size: .72rem; color: var(--dim); }
   .look-closely { padding: 0; border: 0; background: none; font: inherit; color: var(--faint); cursor: zoom-in; }
@@ -254,8 +258,7 @@
 
   /* --- The clock: the time, light, and the date under it --- */
   .clock-row { display: flex; align-items: center; gap: 12px; }
-  .clock { margin: 0; line-height: 1; font-family: ui-rounded, "SF Pro Rounded", -apple-system, sans-serif;
-           font-weight: 500; letter-spacing: -.01em; color: var(--text);
+  .clock { margin: 0; line-height: 1; font-weight: 300; letter-spacing: -.02em; color: var(--text);
            font-size: clamp(1.7rem, 2.4vw, 2.2rem); font-variant-numeric: tabular-nums; }
   .clock small { margin-left: .18em; font-size: .26em; font-weight: 400; letter-spacing: .08em; color: var(--dim); }
   .dateline { margin-top: 6px; }
@@ -1205,7 +1208,9 @@
   function openViewer(work, onClose) {
     const shown = el("img", { src: work.image, alt: `${work.title}, ${work.author}`, draggable: false });
     const time = el("b", {}, "0:00");
-    const closeButton = el("button", { type: "button", className: "viewer-close", ariaLabel: "Close" }, "×");
+    const closeButton = el("button", { type: "button", className: "viewer-close", ariaLabel: "Close" });
+    // Drawn, not the × character, so it sits in the middle of its circle whatever the font
+    closeButton.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
     const zoomOut = el("button", { type: "button", ariaLabel: "Zoom out" }, "−");
     const fit = el("button", { type: "button", className: "viewer-fit", ariaLabel: "Fit to screen" }, "Fit");
     const zoomIn = el("button", { type: "button", ariaLabel: "Zoom in" }, "+");
