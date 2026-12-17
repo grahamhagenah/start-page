@@ -512,7 +512,7 @@
       <section class="focus-box" id="focus" aria-label="Today’s focus"></section>
     </div>
     <div class="rail-foot">
-      <section class="reddit ambient" id="reddit" aria-label="Reddit">
+      <section class="reddit ambient" id="reddit" aria-label="Reddit" hidden>
         <div class="usage" id="usage" hidden></div>
         <form class="search" action="https://www.reddit.com/search/" method="get" autocomplete="off">
           <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.75" cy="6.75" r="4.75"/><path d="M10.4 10.4 14.25 14.25"/></svg>
@@ -1276,6 +1276,7 @@
              says: `Searches Reddit for “${value}”` };
   }
 
+  const redditBox = document.getElementById("reddit");
   const searchForm = document.querySelector(".search");
   const searchHint = document.getElementById("search-hint");
 
@@ -1329,7 +1330,7 @@
   });
 
   // Where it'll go, said under the line as you type; typing again or Escape stops a pause
-  searchForm.q.addEventListener("input", () => { cancelPause(); showHint(); searchForm.closest(".reddit").classList.remove("asked"); searchForm.classList.remove("asked"); });
+  searchForm.q.addEventListener("input", () => { cancelPause(); showHint(); redditBox.classList.remove("asked"); searchForm.classList.remove("asked"); });
   searchForm.q.addEventListener("keydown", (event) => { if (event.key === "Escape") cancelPause(); });
 
   // Past the day's limit: the search closes until tomorrow. The userscript closes Reddit's feeds and search
@@ -1352,18 +1353,24 @@
   document.addEventListener("keydown", (event) => {
     if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.target.closest?.("input, textarea, [contenteditable]") || document.querySelector(".viewer")) return;
+    if (redditBox.hidden) return;
     event.preventDefault();
     searchForm.q.focus();
   });
 
   // Sent here from a subreddit's address (typed, from history, or a link)? The search bar is ready, and empty:
   // where to go is yours to type.
-  const asked = new URLSearchParams(location.search).get("r");
+  // Only from Reddit, though: the section shows only when Reddit sent you here, with ?reddit (the userscript adds
+  // it, as does the old reddit.grahamhagenah.com on its way here) or ?r=. A new tab doesn't offer the way in.
+  const params = new URLSearchParams(location.search);
+  const asked = params.get("r");
+  redditBox.hidden = !asked && !params.has("reddit");
   if (asked) {
     searchForm.classList.add("asked");
-    searchForm.closest(".reddit").classList.add("asked");
+    redditBox.classList.add("asked");
     if (!matchMedia("(pointer: coarse)").matches) searchForm.q.focus();
-    history.replaceState(null, "", location.pathname);
+    // The subreddit is yours to type, so it isn't kept in the address; ?reddit is, so reloading keeps the search
+    history.replaceState(null, "", `${location.pathname}?reddit`);
   }
 
   // --- Reddit this week: the Tampermonkey script hands over Reddit time per day as JSON on

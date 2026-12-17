@@ -28,7 +28,8 @@ reddit.grahamhagenah.com, which now redirects here.
   Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward Davis, for the next hour.
   Medford/Tufts is where E trains start, so only the next one has a live time there; the rest are from the
   timetable and shown dimmer.
-- **Reddit**, at the foot of the left rail: a bar chart of time on Reddit each day this past week against the
+- **Reddit**, at the foot of the left rail, only when Reddit sent you here (the address has `?reddit`, or a
+  subreddit's `?r=name`; a new tab doesn't show it): a bar chart of time on Reddit each day this past week against the
   daily limit, from what the [Simple Reddit userscript](https://github.com/grahamhagenah/simple-reddit)
   records (on localhost, a labeled sample), with today's time, and a quiet search line back in: a single word
   opens that subreddit (`news` opens r/news), `u/name` a user, anything with spaces searches, and it says which
