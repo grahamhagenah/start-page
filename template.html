@@ -56,9 +56,11 @@
   }
 
   /* The column: the time and today's focus from the top, and the rest at the foot */
-  .rail { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 0; overflow: hidden; }
+  /* When it's all more than the window holds (a long focus list, the week's weather open), the column scrolls */
+  .rail { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 0;
+          overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #ffffff1f transparent; }
   .rail-top, .rail-foot { display: flex; flex-direction: column; gap: 26px; min-height: 0; }
-  .rail-top { overflow: hidden; min-height: 150px; }  /* the time and the start of the focus list always show */
+  .rail-top { flex: none; }
   /* Sent here from Reddit, its chart and search take the quote's and the moon's place for the visit */
   body.from-reddit :is(.quote-card, #moon) { display: none; }
   /* What's around you, rather than what you're doing: a little quieter, and clear when you look at it */
@@ -322,7 +324,7 @@
   .focus-head { display: flex; justify-content: space-between; align-items: center; height: 1.1rem; margin-bottom: 8px; }
   .focus-label { font-size: .62rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
   .focus-count { font-size: .68rem; color: var(--dim); font-variant-numeric: tabular-nums; }
-  /* Under the clock, the list grows down the rail, and scrolls once it reaches the foot */
+  /* Under the clock, the list grows down the column, and the column scrolls once it runs out of room */
   .focus-box { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
   .focus-box > :not(.focus-list) { flex: none; }
   .focus-list { flex: 0 1 auto; min-height: 0; list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: none; }
@@ -483,7 +485,6 @@
   /* --- Short windows: a little closer together, so the rails still fit --- */
   @media (max-height: 760px) {
     .rail-top, .rail-foot { gap: 20px; }
-    .rail-top { min-height: 125px; }
   }
 
   /* --- Phones and narrow windows: the painting, then everything else in a column under it, scrolling --- */
