@@ -44,8 +44,8 @@
          rail either side of it for the day --- */
   .hero {
     --edge: clamp(22px, 2.6vw, 40px);  /* the space round the window's edges */
-    --rail: clamp(206px, 15vw, 260px);
-    --focus-rail: clamp(232px, 17.5vw, 300px);  /* the left, a little wider: today's focus is what the page is for */
+    --rail: clamp(180px, 13vw, 222px);
+    --focus-rail: clamp(200px, 15vw, 256px);  /* the left, a little wider: today's focus is what the page is for */
     display: grid;
     grid-template-columns: var(--focus-rail) minmax(0, 1fr) var(--rail);
     grid-template-rows: minmax(0, 1fr);
@@ -1161,7 +1161,7 @@
   let closedToday = false;  // set once the calendar knows today's time (from the userscript)
 
   function showHint() {
-    if (closedToday) { searchHint.textContent = "Closed for today"; return; }
+    if (closedToday) { searchHint.textContent = ""; return; }  // the placeholder says so, and today's time why
     const value = searchForm.q.value.trim();
     searchHint.textContent = value ? route(value).says : "";
   }
@@ -1216,7 +1216,7 @@
     searchForm.classList.toggle("closed", closed);
     searchForm.q.disabled = closed;
     if (closed) searchForm.q.value = "";
-    searchForm.q.placeholder = closed ? "Reddit's closed until tomorrow" : "Subreddit or search";
+    searchForm.q.placeholder = closed ? "Closed until tomorrow" : "Subreddit or search";
     searchForm.q.setAttribute("aria-label", closed
       ? `Reddit is closed until tomorrow: ${limitMinutes} minutes reached today`
       : "Go to a subreddit, or search Reddit");
