@@ -4,7 +4,7 @@ The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamh
 
 The painting of the day hangs in the middle of the screen, as large as the window allows. It's meant to be a
 quiet place to start from, nothing to scroll: on the left, the clock and today's focus, and at the foot something to
-cook and, when Reddit sent you here, the way into Reddit; on the right, a little quieter, the weather, the moon, the trains and a quote. On a phone it's the
+cook and, when Reddit sent you here, the way into Reddit; on the right, a little quieter, the weather, the moon and a quote. On a phone it's the
 painting, then everything in a column under it. It's also where Reddit's homepage sends you: it took over from
 reddit.grahamhagenah.com, which now redirects here.
 
@@ -23,11 +23,6 @@ reddit.grahamhagenah.com, which now redirects here.
 - **Tonight's moon**: its phase, lit as it is tonight on a picture of the near side made from NASA's Lunar
   Reconnaissance Orbiter maps ([CGI Moon Kit](https://svs.gsfc.nasa.gov/4720), NASA's Scientific
   Visualization Studio).
-- **Next trains and buses**, live from the [MBTA](https://www.mbta.com/developers/v3-api), around the commute
-  (7–10am and 4–7pm) and a click away otherwise: the Red Line from Davis toward Ashmont and Braintree, the
-  Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward Davis, for the next hour.
-  Medford/Tufts is where E trains start, so only the next one has a live time there; the rest are from the
-  timetable and shown dimmer.
 - **Something to cook today**: a breakfast, a lunch and a dinner from [NYT Cooking](https://cooking.nytimes.com),
   each a link to the recipe (opening it is on Cooking, with a subscription), with how long it takes; the meal
   coming up is a little brighter. Picked by the build from Cooking's breakfast, lunch and weeknight tags (their

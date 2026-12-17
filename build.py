@@ -1,9 +1,9 @@
 """Builds the page every new tab opens to: today's painting in a museum frame, with the clock and today's focus
-on one side of it, with something to cook for each meal, and the weather, the next trains and a quote on the other.
+on one side of it, with something to cook for each meal, and the weather and a quote on the other.
 
 Everything that can be fetched ahead is fetched here, at build time, for today and the next week, so the page
 itself is plain static HTML that loads instantly and keeps working on days a scheduled build doesn't run. The
-clock, the weather and the trains are the page's own, live in the browser.
+clock and the weather are the page's own, live in the browser.
 
     python3 build.py            # writes dist/index.html
     python3 build.py --sample   # the same page from built-in sample data, without the network
