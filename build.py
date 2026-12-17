@@ -186,8 +186,8 @@ def parse_painting(art):
             "link": f"https://www.artic.edu/artworks/{art['id']}", "source": "the Art Institute of Chicago"}
 
 
-# The reddit page (reddit.grahamhagenah.com) uses the same pool with this multiplier. A different one here, so
-# the two pages don't show the same painting on the same day.
+# The step through the pool from one day to the next. (Chosen to differ from the old reddit.grahamhagenah.com
+# page's, which is retired; kept so the paintings already shown don't change.)
 PAINTING_STEP = 53
 
 

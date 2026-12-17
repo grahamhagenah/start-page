@@ -2,10 +2,11 @@
 
 The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
 
-The painting of the day hangs in the middle of the screen, as large as the window allows, as on
-[reddit.grahamhagenah.com](https://reddit.grahamhagenah.com). It's meant to be a quiet place to start from,
-nothing to scroll: on the left, the clock and today's focus; on the right, a little quieter, the weather, the
-moon, the trains and a quote. On a phone it's the painting, then everything in a column under it.
+The painting of the day hangs in the middle of the screen, as large as the window allows. It's meant to be a
+quiet place to start from, nothing to scroll: on the left, the clock and today's focus, and at the foot the way
+into Reddit; on the right, a little quieter, the weather, the moon, the trains and a quote. On a phone it's the
+painting, then everything in a column under it. It's also where Reddit's homepage sends you: it took over from
+reddit.grahamhagenah.com, which now redirects here.
 
 - **Clock and date**, kept to the minute.
 - **Today's focus**, a short list like reminders: type one and press Return to add it, tick it off when it's
@@ -27,12 +28,21 @@ moon, the trains and a quote. On a phone it's the painting, then everything in a
   Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward Davis, for the next hour.
   Medford/Tufts is where E trains start, so only the next one has a live time there; the rest are from the
   timetable and shown dimmer.
+- **Reddit**, at the foot of the left rail: a bar chart of time on Reddit each day this past week against the
+  daily limit, from what the [Simple Reddit userscript](https://github.com/grahamhagenah/simple-reddit)
+  records (on localhost, a labeled sample), with today's time, and a quiet search line back in: a single word
+  opens that subreddit (`news` opens r/news), `u/name` a user, anything with spaces searches, and it says which
+  as you type; `/` jumps to it. With the userscript, it's the only way into a subreddit or a Reddit search, and
+  Reddit's homepage, Popular and All send you here. Going in takes a 10-second pause (counted only while the
+  page is in view, and stopped by typing, Escape or Cancel), and past the userscript's daily limit the search
+  closes until tomorrow. If the userscript's plain Reddit view stops being able to read Reddit's pages, a quiet
+  line under the search says so. It steps back with the rest of the page while you're focusing on one thing.
 - **Quote of the day** ([ZenQuotes](https://zenquotes.io)), the same all day and not repeated for months.
 
 The painting is a public-domain work from the [Art Institute of Chicago](https://api.artic.edu/docs/)'s
 essentials, hung in one of eleven historical frames photographed by
 [The Met](https://www.metmuseum.org/about-the-met/policies-and-documents/open-access). Click it to look
-closely: zoom, drag, with a timer. It picks a different painting each day than the reddit page does.
+closely: zoom, drag, with a timer.
 
 ## How it's built
 
