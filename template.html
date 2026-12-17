@@ -417,9 +417,10 @@
   .meals-head a { font-size: .68rem; color: var(--dim); text-decoration: none; }
   .meals-head a:hover { color: var(--faint); }
   .meals ol { list-style: none; margin: 0; padding: 0; }
-  .meals li + li { margin-top: 7px; }
-  .meals li a { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); column-gap: 8px; text-decoration: none; line-height: 1.35; }
-  .meals .meal { font-size: .68rem; line-height: 1.75; color: var(--dim); }
+  .meals li + li { margin-top: 10px; }
+  /* Each meal over its recipe */
+  .meals li a { display: block; text-decoration: none; line-height: 1.35; }
+  .meals .meal { display: block; margin-bottom: 1px; font-size: .68rem; color: var(--dim); }
   .meals .dish { font-size: .82rem; color: var(--faint); text-wrap: pretty; }
   .meals .took { margin-left: .4em; font-size: .68rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .meals li.next .dish { color: var(--soft); }
