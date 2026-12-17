@@ -3,8 +3,8 @@
 The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
 
 The painting of the day hangs in the middle of the screen, as large as the window allows. It's meant to be a
-quiet place to start from, nothing to scroll: on the left, the clock and today's focus, and at the foot the way
-into Reddit; on the right, a little quieter, the weather, the moon, the trains and a quote. On a phone it's the
+quiet place to start from, nothing to scroll: on the left, the clock and today's focus, and at the foot something to
+cook and, when Reddit sent you here, the way into Reddit; on the right, a little quieter, the weather, the moon, the trains and a quote. On a phone it's the
 painting, then everything in a column under it. It's also where Reddit's homepage sends you: it took over from
 reddit.grahamhagenah.com, which now redirects here.
 
@@ -28,7 +28,13 @@ reddit.grahamhagenah.com, which now redirects here.
   Green Line E from Medford/Tufts, and the 87 and 88 from Teele Square toward Davis, for the next hour.
   Medford/Tufts is where E trains start, so only the next one has a live time there; the rest are from the
   timetable and shown dimmer.
-- **Reddit**, at the foot of the left rail, only when Reddit sent you here (the address has `?reddit`, or a
+- **Something to cook today**: a breakfast, a lunch and a dinner from [NYT Cooking](https://cooking.nytimes.com),
+  each a link to the recipe (opening it is on Cooking, with a subscription), with how long it takes; the meal
+  coming up is a little brighter. Picked by the build from Cooking's breakfast, lunch and weeknight tags (their
+  best-loved recipes, then their newest), only ones that say how long they take and are quick enough for the
+  meal (45 minutes for breakfast, an hour for lunch, 75 for dinner), the same all day and not suggested again
+  for 45 days. Kept in `cache/recipes.json` alongside the quotes.
+- **Reddit**, under the recipes, only when Reddit sent you here (the address has `?reddit`, or a
   subreddit's `?r=name`; a new tab doesn't show it): a bar chart of time on Reddit each day this past week against the
   daily limit, from what the [Simple Reddit userscript](https://github.com/grahamhagenah/simple-reddit)
   records (on localhost, a labeled sample), with today's time, and a quiet search line back in: a single word

@@ -411,11 +411,27 @@
   footer a { text-decoration: none; }
   footer a:hover { text-decoration: underline; }
 
+  /* --- Something to cook: a breakfast, a lunch and a dinner from NYT Cooking, the next meal a little brighter --- */
+  .meals { max-width: 280px; }
+  .meals-head { display: flex; justify-content: space-between; align-items: center; height: 1.1rem; margin-bottom: 8px; }
+  .meals-head a { font-size: .68rem; color: var(--dim); text-decoration: none; }
+  .meals-head a:hover { color: var(--faint); }
+  .meals ol { list-style: none; margin: 0; padding: 0; }
+  .meals li + li { margin-top: 7px; }
+  .meals li a { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); column-gap: 8px; text-decoration: none; line-height: 1.35; }
+  .meals .meal { font-size: .68rem; line-height: 1.75; color: var(--dim); }
+  .meals .dish { font-size: .82rem; color: var(--faint); text-wrap: pretty; }
+  .meals .took { margin-left: .4em; font-size: .68rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .meals li.next .dish { color: var(--soft); }
+  .meals li.next .meal { color: var(--faint); }
+  .meals li a:hover .dish { color: var(--text); text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
+  .rail.left .rail-foot { gap: 22px; }
+
   /* --- Reddit: time spent there this week, and the quiet way back in, at the foot of the left rail. With the
          Simple Reddit userscript it's the only way into a subreddit or a Reddit search --- */
   .reddit { max-width: 280px; }
-  body.focusing .reddit { opacity: .18; transition: opacity .8s; }
-  body.focusing .reddit:hover, body.focusing .reddit:focus-within { opacity: .85; }
+  body.focusing :is(.reddit, .meals) { opacity: .18; transition: opacity .8s; }
+  body.focusing :is(.reddit, .meals):is(:hover, :focus-within) { opacity: .85; }
 
   /* Search: a magnifying glass and a single line to type on, as wide as the chart above it */
   .search { position: relative; }
@@ -502,7 +518,7 @@
 <body>
 
 <main class="hero">
-  <!-- Left of the painting: the time, and under it today's focus, growing down; at the foot, the way into Reddit -->
+  <!-- Left of the painting: the time, and under it today's focus, growing down; at the foot, something to cook, and the way into Reddit when Reddit sent you here -->
   <aside class="rail left">
     <div class="rail-top">
       <div>
@@ -512,6 +528,7 @@
       <section class="focus-box" id="focus" aria-label="Today’s focus"></section>
     </div>
     <div class="rail-foot">
+      <section class="meals ambient" id="meals" aria-label="Something to cook" hidden></section>
       <section class="reddit ambient" id="reddit" aria-label="Reddit" hidden>
         <div class="usage" id="usage" hidden></div>
         <form class="search" action="https://www.reddit.com/search/" method="get" autocomplete="off">
@@ -1515,6 +1532,51 @@
 
   renderPlainProblem();
   document.addEventListener("reddit-usage", renderPlainProblem);
+
+  // --- Something to cook today, from NYT Cooking: the build's breakfast, lunch and dinner for today, else the
+  //     latest day before it. The meal coming up is a little brighter, and that's checked again when the tab is
+  //     looked at, so a tab left open since the morning moves on to lunch. ---
+  function todaysMeals() {
+    const meals = (DATA && DATA.meals) || {};
+    const today = dayKey(new Date());
+    const earlier = Object.keys(meals).filter((k) => k <= today).sort();
+    return meals[today] || (earlier.length && meals[earlier[earlier.length - 1]]) || null;
+  }
+
+  // "1 hour 5 minutes, plus marinating" → "1 hr 5 min+" (the whole of it is the row's tooltip)
+  function shortTime(text) {
+    if (!text) return "";
+    const [first, ...rest] = text.split(",");
+    return first.replace(/^about\s+/i, "").replace(/\bhours?\b/g, "hr").replace(/\bminutes?\b/g, "min").trim()
+      + (rest.length ? "+" : "");
+  }
+
+  function renderMeals() {
+    const picks = todaysMeals();
+    const box = document.getElementById("meals");
+    const order = ["breakfast", "lunch", "dinner"].filter((meal) => picks && picks[meal]);
+    if (!order.length) { box.hidden = true; return; }
+    const now = new Date(), minutes = now.getHours() * 60 + now.getMinutes();
+    const coming = minutes < 10 * 60 + 30 ? "breakfast" : minutes < 14 * 60 + 30 ? "lunch" : "dinner";
+    const list = el("ol");
+    for (const meal of order) {
+      const recipe = picks[meal];
+      const about = [recipe.time, recipe.by && `by ${recipe.by}`].filter(Boolean).join(" · ");
+      list.append(el("li", { className: meal === coming ? "next" : "" },
+        el("a", { href: recipe.url, target: "_blank", rel: "noopener", title: `${recipe.title}${about ? ` — ${about}` : ""}` },
+          el("span", { className: "meal" }, meal[0].toUpperCase() + meal.slice(1)),
+          el("span", {}, el("span", { className: "dish" }, recipe.title),
+            recipe.time ? el("span", { className: "took" }, shortTime(recipe.time)) : ""))));
+    }
+    box.replaceChildren(
+      el("div", { className: "meals-head" }, el("span", { className: "focus-label" }, "To cook today"),
+        link("NYT Cooking", "https://cooking.nytimes.com/")),
+      list);
+    box.hidden = false;
+  }
+
+  renderMeals();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderMeals(); });
 
   // --- One quote a day: the build's pick for today, else the latest before it ---
   function todaysQuote() {

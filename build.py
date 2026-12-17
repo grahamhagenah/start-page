@@ -1,5 +1,5 @@
 """Builds the page every new tab opens to: today's painting in a museum frame, with the clock and today's focus
-on one side of it, and the weather, the next trains and a quote on the other.
+on one side of it, with something to cook for each meal, and the weather, the next trains and a quote on the other.
 
 Everything that can be fetched ahead is fetched here, at build time, for today and the next week, so the page
 itself is plain static HTML that loads instantly and keeps working on days a scheduled build doesn't run. The
@@ -13,6 +13,7 @@ Standard library only.
 
 import hashlib
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -160,6 +161,127 @@ def quotes_by_day(days, found, log_path=QUOTE_LOG):
     return {day: log[day] for day in days}
 
 
+# --- Something to cook, from NYT Cooking ----------------------------------------------------------------
+# A breakfast, a lunch and a dinner each day, from Cooking's own tag pages (its best-loved recipes first, then
+# its newest). Its pages carry their recipes as data (Next.js's __NEXT_DATA__), so no key or login is needed to
+# suggest them; opening one is on Cooking, with your own subscription.
+
+COOKING = "https://cooking.nytimes.com"
+MEALS = {"breakfast": "/tag/breakfast", "lunch": "/tag/lunch", "dinner": "/tag/weeknight"}
+COOKING_PAGES = 2  # 48 recipes a page: the first, its best-loved; the second, its newest
+# Something you'd make that day: a recipe that doesn't say how long, or takes longer than this (not counting a
+# "plus overnight" or "plus marinating"), is left out
+MEAL_MAX_MINUTES = {"breakfast": 45, "lunch": 60, "dinner": 75}
+RECIPE_LOG = ROOT / "cache" / "recipes.json"  # Each day's picks once chosen, kept between builds like the quotes
+RECIPE_MEMORY_DAYS = 45  # A recipe isn't suggested again within this many days
+
+
+def cooking_minutes(text):
+    """'1 hour 5 minutes', '1 1/2 hours', 'About 35 minutes, plus marinating' → minutes, or None."""
+    text = (text or "").split(",")[0].lower()
+    hours = re.search(r"(\d+)(?:\s+(\d)/(\d))?\s*hours?", text)
+    mins = re.search(r"(\d+)\s*min", text)
+    if not hours and not mins:
+        return None
+    total = 0
+    if hours:
+        total += int(hours.group(1)) * 60 + (int(hours.group(2)) * 60 // int(hours.group(3)) if hours.group(2) else 0)
+    if mins:
+        total += int(mins.group(1))
+    return total
+
+
+def parse_cooking(html):
+    """The recipes on a Cooking page, in its order: title, link, how long, who, and its rating."""
+    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not match:
+        raise ValueError("no __NEXT_DATA__ on the page")
+    found, seen = [], set()
+
+    def walk(node):
+        if isinstance(node, list):
+            for item in node:
+                walk(item)
+            return
+        if not isinstance(node, dict):
+            return
+        url = node.get("url") or ""
+        # Three shapes: a topic page's Recipe, a tag page's ScoopRecipe, and a tag's later pages' plain search result
+        if (node.get("__typename") in ("Recipe", "ScoopRecipe") or node.get("type") == "recipe") and "/recipes/" in url:
+            url = "https:" + url if url.startswith("//") else COOKING + url if url.startswith("/") else url
+            title = node.get("title") or (node.get("headline") or {}).get("default")
+            if title and url not in seen:
+                seen.add(url)
+                legacy = ((node.get("legacyTime") or {}).get("totalTime") or {})
+                plain_time = node.get("time") if isinstance(node.get("time"), str) else ""
+                time_text = legacy.get("display") or node.get("totalTimeDisplay") or plain_time or ""
+                minutes = legacy.get("minutes") if isinstance(legacy.get("minutes"), int) else cooking_minutes(time_text)
+                by = node.get("consolidatedBylineString") or (node.get("contentAttribution") or {}).get("cardByline") or ", ".join(
+                    b.get("displayName", "") for b in node.get("cardBylines") or [] if isinstance(b, dict))
+                rating = node.get("rating") or {}
+                if not rating and isinstance(node.get("ratings"), dict):
+                    rating = {"roundedAverage": node["ratings"].get("avgRating"), "count": node["ratings"].get("numRatings")}
+                found.append({"title": " ".join(title.split()), "url": url.split("?")[0], "time": time_text.strip(),
+                              "minutes": minutes, "by": by.strip(), "stars": rating.get("roundedAverage"),
+                              "ratings": rating.get("count")})
+            return
+        for value in node.values():
+            walk(value)
+
+    walk(json.loads(match.group(1)))
+    return found
+
+
+def cooking():
+    """Each meal's candidates, from the first few pages of its tag. A meal that can't be read is left out."""
+    meals = {}
+    for meal, path in MEALS.items():
+        found = []
+        for page in range(1, COOKING_PAGES + 1):
+            try:
+                found += parse_cooking(fetch(f"{COOKING}{path}" + (f"?page={page}" if page > 1 else "")))
+            except Exception as error:
+                note_error(f"cooking {meal} page {page}", error)
+                break
+        quick = [r for r in found if r["minutes"] is not None and r["minutes"] <= MEAL_MAX_MINUTES[meal]]
+        if quick:
+            meals[meal] = quick
+    return meals
+
+
+def recipes_by_day(days, found, log_path=RECIPE_LOG):
+    """A breakfast, lunch and dinner for each of `days`. A day that already has its picks keeps them, so they
+    don't change when the page is rebuilt; a new day gets ones not suggested lately, never the same recipe
+    twice in a day. A meal with nothing found keeps whatever it had."""
+    try:
+        log = json.loads(log_path.read_text())
+    except Exception:
+        log = {}
+    first = min(days) if days else ""
+    oldest = (datetime.fromisoformat(first) - timedelta(days=RECIPE_MEMORY_DAYS)).date().isoformat() if first else ""
+    log = {day: picks for day, picks in log.items() if day >= oldest and isinstance(picks, dict)}
+    used = {r["url"] for picks in log.values() for r in picks.values()}
+    for day in sorted(days):
+        picks = log.setdefault(day, {})
+        for meal, candidates in found.items():
+            if meal in picks:
+                continue
+            today = {r["url"] for r in picks.values()}
+            fresh = [r for r in candidates if r["url"] not in used and r["url"] not in today]
+            pool = fresh or [r for r in candidates if r["url"] not in today] or candidates
+            # Among the best-loved few not used lately, one by the date, so it isn't always the very top one
+            seed = int(hashlib.sha1(f"{day}{meal}".encode()).hexdigest(), 16)
+            pick = pool[seed % min(len(pool), 12)]
+            picks[meal] = pick
+            used.add(pick["url"])
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1, sort_keys=True))
+    except Exception as error:
+        note_error("recipe log", error)
+    return {day: log[day] for day in days if log.get(day)}
+
+
 # --- Painting from the Art Institute of Chicago --------------------------------------------------------
 
 AIC = "https://api.artic.edu/api/v1/artworks/search"
@@ -251,7 +373,9 @@ def write_page(data):
     (OUT / "moon" / "moon.png").write_bytes((ROOT / "moon" / "moon.png").read_bytes())
     (OUT / "status.json").write_text(json.dumps(
         {"built": data["built"],
-         "art": {k: f"{v['title']} — {v['author']}" for k, v in data.get("art", {}).items()}, "errors": ERRORS},
+         "art": {k: f"{v['title']} — {v['author']}" for k, v in data.get("art", {}).items()},
+         "meals": {k: {meal: r["title"] for meal, r in v.items()} for k, v in data.get("meals", {}).items()},
+         "errors": ERRORS},
         indent=1))
     print(f"wrote {OUT / 'index.html'}: {len(data['quotes'])} quotes, art for {sorted(data['art'])}")
 
@@ -275,7 +399,7 @@ def build():
     OUT.mkdir(exist_ok=True)
     localize_images(list(art.values()))
     dates = [(today + timedelta(days=offset)).isoformat() for offset in range(-1, DAYS_AHEAD)]
-    write_page({"quotes": quotes_by_day(dates, quotes()), "art": art,
+    write_page({"quotes": quotes_by_day(dates, quotes()), "art": art, "meals": recipes_by_day(dates, cooking()),
                 "built": datetime.now(TZ).isoformat(timespec="minutes")})
 
 
@@ -289,8 +413,14 @@ def build_sample():
             "date": "1884–86", "type": "Painting", "image": f"img/{image.name}" if image else "",
             "link": "https://www.artic.edu/artworks/27992", "source": "the Art Institute of Chicago"}
     sample_quotes = {d.isoformat(): FALLBACK_QUOTES[d.toordinal() % len(FALLBACK_QUOTES)] for d in dates}
+    sample_meals = {"breakfast": {"title": "Perfect Buttermilk Pancakes", "url": f"{COOKING}/recipes/1016792-perfect-buttermilk-pancakes",
+                                  "time": "10 minutes", "minutes": 10, "by": "Sam Sifton", "stars": 5, "ratings": 17463},
+                    "lunch": {"title": "Red Lentil Soup", "url": f"{COOKING}/recipes/1016062-red-lentil-soup",
+                              "time": "45 minutes", "minutes": 45, "by": "Melissa Clark", "stars": 5, "ratings": 44177},
+                    "dinner": {"title": "Turmeric-Black Pepper Chicken With Asparagus", "url": f"{COOKING}/recipes/1021204-turmeric-black-pepper-chicken-with-asparagus",
+                               "time": "15 minutes", "minutes": 15, "by": "Ali Slagle", "stars": 5, "ratings": 28510}}
     write_page({"quotes": sample_quotes, "art": {d.isoformat(): work for d in dates},
-                "built": "sample"})
+                "meals": {d.isoformat(): sample_meals for d in dates}, "built": "sample"})
 
 
 if __name__ == "__main__":

@@ -72,5 +72,34 @@ class Page(unittest.TestCase):
         self.assertIn("/*DATA*/null", (build.ROOT / "template.html").read_text())
 
 
+class Cooking(unittest.TestCase):
+    def test_reads_each_shape_once(self):
+        found = build.parse_cooking(fixture("cooking.html"))
+        self.assertEqual([r["title"] for r in found], ["Perfect Pancakes", "Stew", "Soup"])
+        pancakes, stew, soup = found
+        self.assertEqual(pancakes["url"], "https://cooking.nytimes.com/recipes/1-pancakes")
+        self.assertEqual((pancakes["minutes"], pancakes["by"], pancakes["stars"]), (10, "Sam Sifton", 5))
+        self.assertEqual((stew["url"], stew["minutes"], stew["by"]), ("https://cooking.nytimes.com/recipes/2-stew", 65, "Melissa Clark"))
+        self.assertEqual((soup["url"], soup["minutes"], soup["by"], soup["ratings"]),
+                         ("https://cooking.nytimes.com/recipes/4-soup", 35, "Ali Slagle", 12))
+
+    def test_minutes(self):
+        self.assertEqual(build.cooking_minutes("1 1/2 hours, plus 4 hours chilling"), 90)
+        self.assertEqual(build.cooking_minutes("About 35 minutes"), 35)
+        self.assertIsNone(build.cooking_minutes(""))
+
+    def test_picks_keep_and_dont_repeat(self):
+        recipes = [{"url": f"u{i}", "title": str(i)} for i in range(30)]
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "recipes.json"
+            days = ["2026-12-01", "2026-12-02", "2026-12-03"]
+            first = build.recipes_by_day(days, {"lunch": recipes, "dinner": recipes}, log)
+            urls = [r["url"] for picks in first.values() for r in picks.values()]
+            self.assertEqual(len(urls), len(set(urls)))
+            again = build.recipes_by_day(days + ["2026-12-04"], {"lunch": recipes[::-1], "dinner": recipes}, log)
+            for day in days:
+                self.assertEqual(again[day], first[day])
+
+
 if __name__ == "__main__":
     unittest.main()
