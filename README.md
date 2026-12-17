@@ -2,11 +2,12 @@
 
 The page every new tab opens to: [start.grahamhagenah.com](https://start.grahamhagenah.com).
 
-The painting of the day hangs in the middle of the screen, as large as the window allows. It's meant to be a
-quiet place to start from, nothing to scroll: on the left, the clock and today's focus, and at the foot something to
-cook and, when Reddit sent you here, the way into Reddit; on the right, a little quieter, the weather, the moon and a quote. On a phone it's the
-painting, then everything in a column under it. It's also where Reddit's homepage sends you: it took over from
-reddit.grahamhagenah.com, which now redirects here.
+The painting of the day hangs on the left, about two-thirds of the window and as large as it allows, with one
+column beside it for the day. It's meant to be a quiet place to start from, nothing to scroll: in the column, the
+clock and today's focus at the top, and at the foot something to cook, the way into Reddit when Reddit sent you
+here, and, a little quieter, the weather, the moon and a quote (the quote and the moon step aside while Reddit's
+there). On a phone it's the painting, then everything in a column under it. It's also where Reddit's homepage
+sends you: it took over from reddit.grahamhagenah.com, which now redirects here.
 
 - **Clock and date**, kept to the minute.
 - **Today's focus**, a short list like reminders: type one and press Return to add it, tick it off when it's

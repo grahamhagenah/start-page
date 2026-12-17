@@ -40,33 +40,33 @@
 
   [hidden] { display: none !important; }
 
-  /* --- One screen, no scrolling: the painting in the middle, as tall as the window allows, with a narrow
-         rail either side of it for the day --- */
+  /* --- One screen, no scrolling: the painting on the left, about two-thirds of the window and as tall as it
+         allows, and beside it one column for the day, everything in it stacked --- */
   .hero {
     --edge: clamp(22px, 2.6vw, 40px);  /* the space round the window's edges */
-    --rail: clamp(180px, 13vw, 222px);
-    --focus-rail: clamp(200px, 15vw, 256px);  /* the left, a little wider: today's focus is what the page is for */
+    --rail: clamp(260px, 22vw, 340px);
     display: grid;
-    grid-template-columns: var(--focus-rail) minmax(0, 1fr) var(--rail);
+    grid-template-columns: minmax(0, 1fr) var(--rail);
     grid-template-rows: minmax(0, 1fr);
-    column-gap: clamp(32px, 4.2vw, 76px);  /* room either side of the painting, so the rails don't crowd it */
+    column-gap: clamp(32px, 4.2vw, 76px);  /* room between the painting and the column, so it isn't crowded */
     height: 100vh;
     height: 100svh;
     padding: max(var(--edge), env(safe-area-inset-top)) var(--edge) var(--edge);
     overflow: hidden;
   }
 
-  /* Each rail: its main things from the top, and one at the foot */
+  /* The column: the time and today's focus from the top, and the rest at the foot */
   .rail { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 0; overflow: hidden; }
   .rail-top, .rail-foot { display: flex; flex-direction: column; gap: 26px; min-height: 0; }
-  .rail-top { overflow: hidden; }
+  .rail-top { overflow: hidden; min-height: 150px; }  /* the time and the start of the focus list always show */
+  /* Sent here from Reddit, its chart and search take the quote's and the moon's place for the visit */
+  body.from-reddit :is(.quote-card, #moon) { display: none; }
   /* What's around you, rather than what you're doing: a little quieter, and clear when you look at it */
   .ambient { opacity: .72; transition: opacity .3s; }
   .ambient:hover, .ambient:focus-within { opacity: 1; }
   .rail-foot { flex: none; }
-  .hero > .art { grid-column: 2; grid-row: 1; }
-  .rail.left { grid-column: 1; grid-row: 1; }
-  .rail.right { grid-column: 3; grid-row: 1; }
+  .hero > .art { grid-column: 1; grid-row: 1; }
+  .rail { grid-column: 2; grid-row: 1; padding-left: clamp(20px, 2vw, 32px); border-left: 1px solid #ffffff0d; }
 
   /* The wall it hangs on, lit from above as in a gallery */
   .art {
@@ -372,9 +372,9 @@
   .session-actions .quiet { font-size: .78rem; color: var(--faint); }
   .session-actions .quiet:hover { color: var(--soft); }
   .session-actions .main { color: var(--soft); }
-  body.focusing :is(.rail.right, .art) { opacity: .18; transition: opacity .8s; }
-  body.focusing :is(.rail.right, .art):hover { opacity: .85; }
-  .rail.right, .art { transition: opacity .8s; }
+  body.focusing :is(.art, .weather, .quote-card) { opacity: .18; transition: opacity .8s; }
+  body.focusing :is(.art, .weather, .quote-card):hover { opacity: .85; }
+  .weather, .quote-card, .art { transition: opacity .8s; }
   .focus-item.done .focus-tick { background: var(--soft); border-color: var(--soft); }
   .focus-item.done .focus-tick svg { opacity: 1; transform: none; }
   .focus-item.done .focus-field { color: var(--dim); text-decoration: line-through; text-decoration-color: #ffffff40; }
@@ -411,9 +411,8 @@
   .meals li.next .dish { color: var(--soft); }
   .meals li.next .meal { color: var(--faint); }
   .meals li a:hover .dish { color: var(--text); text-decoration: underline; text-decoration-color: var(--dim); text-underline-offset: 3px; }
-  .rail.left .rail-foot { gap: 22px; }
 
-  /* --- Reddit: time spent there this week, and the quiet way back in, at the foot of the left rail. With the
+  /* --- Reddit: time spent there this week, and the quiet way back in, under the recipes. With the
          Simple Reddit userscript it's the only way into a subreddit or a Reddit search --- */
   .reddit { max-width: 280px; }
   body.focusing :is(.reddit, .meals) { opacity: .18; transition: opacity .8s; }
@@ -484,6 +483,7 @@
   /* --- Short windows: a little closer together, so the rails still fit --- */
   @media (max-height: 760px) {
     .rail-top, .rail-foot { gap: 20px; }
+    .rail-top { min-height: 125px; }
   }
 
   /* --- Phones and narrow windows: the painting, then everything else in a column under it, scrolling --- */
@@ -493,6 +493,7 @@
     .art { order: -1; margin: 0 -4px; }
     .art .frame img { max-height: 70svh; }
     .rail, .rail-top, .rail-foot { display: contents; }
+    .rail { padding: 0; border: 0; }
     footer { padding-top: 40px; }
   }
 
@@ -504,8 +505,12 @@
 <body>
 
 <main class="hero">
-  <!-- Left of the painting: the time, and under it today's focus, growing down; at the foot, something to cook, and the way into Reddit when Reddit sent you here -->
-  <aside class="rail left">
+  <section class="art" id="art" hidden></section>
+
+  <!-- Beside the painting, one column for the day: the time and today's focus, growing down; at the foot,
+       something to cook, the way into Reddit when Reddit sent you here, and, quieter, the weather, tonight's
+       moon and a quote -->
+  <aside class="rail">
     <div class="rail-top">
       <div>
         <div class="clock-row"><p class="clock" id="clock" aria-live="off"></p></div>
@@ -525,21 +530,11 @@
         <div class="search-note"><span id="search-hint" aria-live="polite"></span><span id="today-time" hidden></span></div>
         <p class="plain-problem" id="plain-problem" hidden></p>
       </section>
-    </div>
-  </aside>
-
-  <section class="art" id="art" hidden></section>
-
-  <!-- Right of it, quieter: the weather and tonight's moon, and at the foot a quote -->
-  <aside class="rail right">
-    <div class="rail-top">
       <section class="weather ambient pending" id="weather-box" aria-label="Weather">
         <div id="weather"></div>
         <div class="forecast" id="forecast" hidden></div>
         <div id="moon"></div>
       </section>
-    </div>
-    <div class="rail-foot">
       <section class="quote-card">
         <blockquote class="quote" id="quote"></blockquote>
         <div class="quote-author" id="quote-author"></div>
@@ -656,7 +651,7 @@
                     "Freezing fog": "Icy fog", "Heavy drizzle": "Drizzle", "Light drizzle": "Drizzle" };
   const dayWords = (code) => { const words = WEATHER_WORDS[code] || ""; return SHORTER[words] || words; };
   const isSnow = (code) => (code >= 71 && code <= 77) || code === 85 || code === 86;
-  const weatherBox = document.getElementById("weather");  // now, at the top of the left rail
+  const weatherBox = document.getElementById("weather");
   const forecastBox = document.getElementById("forecast");  // the next few days and the daylight, under it
 
   function forecastUrl(place) {
@@ -1239,6 +1234,7 @@
   const params = new URLSearchParams(location.search);
   const asked = params.get("r");
   redditBox.hidden = !asked && !params.has("reddit");
+  document.body.classList.toggle("from-reddit", !redditBox.hidden);
   if (asked) {
     searchForm.classList.add("asked");
     redditBox.classList.add("asked");
