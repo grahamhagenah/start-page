@@ -49,7 +49,7 @@
     display: grid;
     grid-template-columns: var(--focus-rail) minmax(0, 1fr) var(--rail);
     grid-template-rows: minmax(0, 1fr);
-    column-gap: clamp(14px, 1.6vw, 28px);
+    column-gap: clamp(32px, 4.2vw, 76px);  /* room either side of the painting, so the rails don't crowd it */
     height: 100vh;
     height: 100svh;
     padding: max(var(--edge), env(safe-area-inset-top)) var(--edge) var(--edge);
@@ -414,8 +414,6 @@
   /* --- Something to cook: a breakfast, a lunch and a dinner from NYT Cooking, the next meal a little brighter --- */
   .meals { max-width: 280px; }
   .meals-head { display: flex; justify-content: space-between; align-items: center; height: 1.1rem; margin-bottom: 8px; }
-  .meals-head a { font-size: .68rem; color: var(--dim); text-decoration: none; }
-  .meals-head a:hover { color: var(--faint); }
   .meals ol { list-style: none; margin: 0; padding: 0; }
   .meals li + li { margin-top: 10px; }
   /* Each meal over its recipe */
@@ -1570,8 +1568,7 @@
             recipe.time ? el("span", { className: "took" }, shortTime(recipe.time)) : ""))));
     }
     box.replaceChildren(
-      el("div", { className: "meals-head" }, el("span", { className: "focus-label" }, "To cook today"),
-        link("NYT Cooking", "https://cooking.nytimes.com/")),
+      el("div", { className: "meals-head" }, el("span", { className: "focus-label" }, "Today’s recipes")),
       list);
     box.hidden = false;
   }
